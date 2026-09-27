@@ -96,8 +96,6 @@ sessão(ões) conflitante(s), impedindo a dupla reserva do mesmo ambiente.
   do grupo (framework de front-end e forma de consumo da API REST).
 
 ### 2.6 Controle de versão
-- Repositório Git único do grupo (GitLab/GitHub), com commits individuais
-  por integrante para comprovar autoria/contribuição em cada sprint.
 - Entregas de sprint marcadas com tags anotadas (ex.: `SPRINT1`, `SPRINT2`).
 
 ## 3. Justificativa das escolhas
