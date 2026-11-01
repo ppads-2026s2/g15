@@ -24,16 +24,4 @@ Configure o banco e o organizador inicial conforme `README-setup.md` e rode a ap
 
 **Observação:** o token de acesso fica apenas na sessão da aba do navegador (`sessionStorage`). É necessário entrar novamente ao abrir uma nova sessão. Para testar a fila de espera, crie sessões com capacidade pequena e entre com contas de participantes diferentes.
 
-## Entrega no GitHub
-
-Esta pasta foi gerada a partir do ZIP enviado e **não contém `.git`**. Para publicar, transfira os arquivos atualizados ao clone local do repositório, revise `git diff`, execute `pytest -q`, faça o commit, crie e envie a tag:
-
-```bash
-git add frontend/app.js frontend/index.html frontend/styles.css frontend/sprint3.js tests/test_frontend_sprint3.py docs/SPRINT3v2-ENTREGA.md
-git commit -m "feat: integrar inscricoes Sprint 3 v2 no frontend"
-git tag SPRINT3v2
-git push origin HEAD
-git push origin SPRINT3v2
-```
-
 Não compartilhe `.env` com credenciais nem faça commit desse arquivo.

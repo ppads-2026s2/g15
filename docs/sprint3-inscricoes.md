@@ -92,6 +92,16 @@ Nenhuma migração é necessária: as tabelas novas são criadas na subida da AP
   que a sessão começou; o organizador pode cancelar a qualquer momento.
   Eventos `cancelado` ou `encerrado` não aceitam novas inscrições.
 * Organizadores não se inscrevem em sessões (403); só participantes.
+* **Sessões concomitantes**: uma inscrição confirmada ou em espera impede
+  outra inscrição com horário sobreposto, mesmo em salas ou eventos diferentes
+  (409). Sessões consecutivas são permitidas: o término de uma pode coincidir
+  com o início da próxima. Inscrições canceladas não bloqueiam a agenda.
+* **Elegibilidade da fila**: a promoção verifica novamente a agenda. Quem
+  ganhou um conflito após uma alteração de horário permanece em espera,
+  preservando sua ordem, enquanto o próximo participante elegível ocupa a vaga.
+  Não há promoção em sessão já iniciada ou evento cancelado/encerrado.
+* No PostgreSQL, inscrições e promoções usam um advisory lock transacional
+  compartilhado para impedir confirmações concomitantes por requisições paralelas.
 
 ## Rodando os testes
 

@@ -5,13 +5,13 @@ Observação importante: a Session do projeto usa autoflush=False. Por isso,
 sempre que uma contagem depende de alterações ainda não gravadas, o código
 chama db.flush() antes de consultar.
 
-Controle de concorrência: antes de decidir se uma vaga existe, a linha da
-sessão é travada com SELECT ... FOR UPDATE (PostgreSQL). Assim duas pessoas
-disputando a última vaga são atendidas uma de cada vez. No SQLite (testes) o
-FOR UPDATE é ignorado, o que não afeta a lógica.
+Controle de concorrência no PostgreSQL: um advisory lock transacional
+serializa inscrições, cancelamentos e promoções entre sessões; a sessão
+também é travada com SELECT ... FOR UPDATE. Os testes SQLite verificam as
+regras funcionais, mas não reproduzem os locks do PostgreSQL.
 """
 
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -45,6 +45,35 @@ class InscricaoNaoPermitidaError(InscricaoError):
 
 class InscricaoJaCanceladaError(InscricaoError):
     pass
+
+
+def _serializar_inscricoes(db: Session) -> None:
+    """Serializa inscrições e promoções entre sessões no PostgreSQL até o commit.
+
+    O lock transacional compartilhado evita que requisições simultâneas validem
+    a mesma agenda antes de uma delas gravar a inscrição.
+    """
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(text("SELECT pg_advisory_xact_lock(15032026)"))
+
+
+def conflito_na_agenda(
+    db: Session, usuario_id: int, sessao: models.Sessao
+) -> models.Sessao | None:
+    """Inscrições confirmadas e em espera reservam o intervalo [início, fim)."""
+    return db.scalar(
+        select(models.Sessao)
+        .join(models.Inscricao, models.Inscricao.sessao_id == models.Sessao.id)
+        .where(
+            models.Inscricao.usuario_id == usuario_id,
+            models.Inscricao.status.in_([STATUS_CONFIRMADA, STATUS_LISTA_ESPERA]),
+            models.Sessao.id != sessao.id,
+            models.Sessao.data_hora_inicio < sessao.data_hora_fim,
+            models.Sessao.data_hora_fim > sessao.data_hora_inicio,
+        )
+        .order_by(models.Sessao.data_hora_inicio, models.Sessao.id)
+        .limit(1)
+    )
 
 
 # --------------------------------------------------------------------------
@@ -146,7 +175,11 @@ def promover_fila(db: Session, sessao: models.Sessao) -> list[models.Inscricao]:
     Promove, na ordem de chegada, quem está na lista de espera enquanto
     houver vagas livres. Não faz commit (quem chama decide).
     """
+    _serializar_inscricoes(db)
     db.flush()
+    db.refresh(sessao)
+    if sessao.data_hora_inicio <= agora() or sessao.evento.status in STATUS_EVENTO_SEM_INSCRICAO:
+        return []
     vagas_livres = capacidade_total(sessao) - contar(db, sessao.id, STATUS_CONFIRMADA)
     if vagas_livres <= 0:
         return []
@@ -159,21 +192,28 @@ def promover_fila(db: Session, sessao: models.Sessao) -> list[models.Inscricao]:
                 models.Inscricao.status == STATUS_LISTA_ESPERA,
             )
             .order_by(models.Inscricao.entrou_em, models.Inscricao.id)
-            .limit(vagas_livres)
         ).all()
     )
     momento = agora()
+    promovidas = []
     for inscricao in fila:
+        if conflito_na_agenda(db, inscricao.usuario_id, sessao):
+            continue
         inscricao.status = STATUS_CONFIRMADA
         inscricao.promovida_em = momento
+        promovidas.append(inscricao)
+        db.flush()
+        if len(promovidas) == vagas_livres:
+            break
     db.flush()
-    return fila
+    return promovidas
 
 
 # --------------------------------------------------------------------------
 # Inscrever / cancelar
 # --------------------------------------------------------------------------
 def inscrever(db: Session, usuario: models.Usuario, sessao_id: int) -> models.Inscricao:
+    _serializar_inscricoes(db)
     sessao = _travar_sessao(db, sessao_id)
     if sessao is None:
         raise SessaoNaoEncontradaError("Sessão não encontrada")
@@ -199,13 +239,20 @@ def inscrever(db: Session, usuario: models.Usuario, sessao_id: int) -> models.In
         )
         raise InscricaoDuplicadaError(f"Você já está {rotulo} nesta sessão")
 
+    conflito = conflito_na_agenda(db, usuario.id, sessao)
+    if conflito:
+        raise InscricaoNaoPermitidaError(
+            f'Conflito de horário: você já possui inscrição ativa na sessão '
+            f'"{conflito.titulo}" ({conflito.data_hora_inicio:%d/%m/%Y %H:%M}'
+            f' às {conflito.data_hora_fim:%H:%M}). Cancele a inscrição anterior para trocar de atividade.'
+        )
+
     # Garante que vagas liberadas por mudança de capacidade já foram ocupadas
     # pela fila antes de decidir o status de quem está chegando.
     promover_fila(db, sessao)
 
     confirmadas = contar(db, sessao.id, STATUS_CONFIRMADA)
-    na_fila = contar(db, sessao.id, STATUS_LISTA_ESPERA)
-    tem_vaga = confirmadas < capacidade_total(sessao) and na_fila == 0
+    tem_vaga = confirmadas < capacidade_total(sessao)
     status = STATUS_CONFIRMADA if tem_vaga else STATUS_LISTA_ESPERA
 
     if existente is not None:  # reativa a inscrição cancelada
@@ -240,6 +287,7 @@ def cancelar(
     `ignorar_inicio=True` permite cancelar depois que a sessão começou
     (usado pelo organizador).
     """
+    _serializar_inscricoes(db)
     sessao = _travar_sessao(db, inscricao.sessao_id)
     db.refresh(inscricao)  # estado atual, depois do lock
 
