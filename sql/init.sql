@@ -74,3 +74,20 @@ CREATE TABLE IF NOT EXISTS inscricoes (
 -- Contagem de vagas e ordem da fila por sessão
 CREATE INDEX IF NOT EXISTS idx_inscricoes_sessao_status
     ON inscricoes (sessao_id, status, entrou_em);
+
+-- ---------------------------------------------------------------------------
+-- Sprint 4: gestão de presença
+-- ---------------------------------------------------------------------------
+-- No máximo um registro por inscrição. A presença fica vinculada ao evento
+-- pelo caminho inscrição -> sessão -> evento.
+CREATE TABLE IF NOT EXISTS presencas (
+    id                  SERIAL PRIMARY KEY,
+    inscricao_id        INTEGER NOT NULL UNIQUE REFERENCES inscricoes(id) ON DELETE CASCADE,
+    presente            BOOLEAN NOT NULL,
+    observacao          VARCHAR(500),
+    registrada_em       TIMESTAMP NOT NULL DEFAULT NOW(),
+    registrada_por_id   INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    atualizada_em       TIMESTAMP,                       -- preenchido na correção
+    atualizada_por_id   INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    motivo_correcao     VARCHAR(300)
+);

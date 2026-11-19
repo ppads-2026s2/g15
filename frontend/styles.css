@@ -239,3 +239,14 @@ tbody tr:hover { background: #fdfbfb; }
 #sessionName.avatar { width: auto; min-width: 40px; max-width: 150px; padding: 0 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #authNameField[hidden] { display: none; }
 @media (max-width: 600px) { .sprint-panel { padding: 14px; } }
+
+/* Sprint 4 — controle de presença */
+.attendance-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.attendance-summary:empty { display: none; }
+.attendance-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.attendance-card small { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
+.attendance-card strong { font-family: Georgia, serif; font-size: 30px; line-height: 1.1; }
+.attendance-card .badge { align-self: flex-start; }
+#presencaView .table-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+#presencaView td small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+@media (max-width: 800px) { .attendance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

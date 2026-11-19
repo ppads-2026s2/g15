@@ -131,3 +131,38 @@ class Inscricao(Base):
 
     usuario: Mapped["Usuario"] = relationship(back_populates="inscricoes")
     sessao: Mapped["Sessao"] = relationship(back_populates="inscricoes")
+
+
+# --------------------------------------------------------------------------
+# Sprint 4: gestão de presença
+# --------------------------------------------------------------------------
+class Presenca(Base):
+    """
+    Registro de presença de UMA inscrição confirmada.
+
+    Existe no máximo um registro por inscrição (inscricao_id é único). Como a
+    inscrição pertence a uma sessão, e a sessão a um evento, a presença fica
+    sempre vinculada ao evento correto: inscrição -> sessão -> evento.
+    Corrigir não cria outro registro: atualiza este e guarda quem corrigiu,
+    quando e por quê.
+    """
+
+    __tablename__ = "presencas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    inscricao_id: Mapped[int] = mapped_column(
+        ForeignKey("inscricoes.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    presente: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    observacao: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    registrada_em: Mapped[datetime] = mapped_column(DateTime, default=agora, nullable=False)
+    registrada_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    atualizada_em: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    atualizada_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    motivo_correcao: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+    inscricao: Mapped["Inscricao"] = relationship()

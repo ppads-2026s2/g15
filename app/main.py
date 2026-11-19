@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import crud_usuarios
 from app.database import Base, SessionLocal, engine
-from app.routers import auth, espacos, eventos, inscricoes, sessoes
+from app.routers import auth, espacos, eventos, inscricoes, presencas, sessoes
 
 Base.metadata.create_all(bind=engine)
 
@@ -36,6 +36,7 @@ app.include_router(espacos.router)
 app.include_router(eventos.router)
 app.include_router(sessoes.router)
 app.include_router(inscricoes.router)
+app.include_router(presencas.router)
 
 frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
 app.mount("/static", StaticFiles(directory=frontend_dir), name="static")

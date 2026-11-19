@@ -252,3 +252,79 @@ class CancelamentoOut(BaseModel):
     inscricao: InscricaoOut
     # Quantas pessoas da lista de espera foram promovidas por causa do cancelamento
     promovidas_total: int
+
+
+# --------------------------------------------------------------------------
+# Sprint 4: gestão de presença
+# --------------------------------------------------------------------------
+SituacaoPresenca = Literal["presente", "ausente", "pendente"]
+
+
+class PresencaRegistroItem(BaseModel):
+    """Uma linha da chamada: a inscrição e se a pessoa compareceu."""
+
+    model_config = ConfigDict(extra="forbid")
+    inscricao_id: int
+    presente: bool
+    observacao: str | None = Field(default=None, max_length=500)
+
+
+class PresencaLoteCreate(BaseModel):
+    """Registro de presença de uma ou várias inscrições da mesma sessão."""
+
+    model_config = ConfigDict(extra="forbid")
+    registros: list[PresencaRegistroItem] = Field(min_length=1)
+
+
+class PresencaCorrecao(BaseModel):
+    """Correção de um registro já feito. O motivo é obrigatório (auditoria)."""
+
+    model_config = ConfigDict(extra="forbid")
+    presente: bool
+    observacao: str | None = Field(default=None, max_length=500)
+    motivo: str = Field(min_length=3, max_length=300)
+
+    @field_validator("motivo")
+    @classmethod
+    def motivo_nao_vazio(cls, v: str) -> str:
+        v = v.strip()
+        if len(v) < 3:
+            raise ValueError("Informe o motivo da correção (mínimo de 3 caracteres)")
+        return v
+
+
+class PresencaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    inscricao_id: int
+    presente: bool
+    observacao: str | None = None
+    registrada_em: datetime
+    registrada_por_id: int | None = None
+    atualizada_em: datetime | None = None
+    atualizada_por_id: int | None = None
+    motivo_correcao: str | None = None
+
+
+class PresencaInscritoOut(BaseModel):
+    """Uma linha da lista de presença: inscrito + situação da presença."""
+
+    inscricao_id: int
+    usuario: UsuarioResumoOut
+    sessao: SessaoResumoOut
+    situacao: SituacaoPresenca
+    presenca: PresencaOut | None = None
+
+
+class ResumoPresencaOut(BaseModel):
+    total_inscritos: int
+    presentes: int
+    ausentes: int
+    pendentes: int
+
+
+class ListaPresencaEventoOut(BaseModel):
+    evento_id: int
+    evento_nome: str
+    resumo: ResumoPresencaOut
+    itens: list[PresencaInscritoOut]
