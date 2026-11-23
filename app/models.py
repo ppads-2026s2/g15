@@ -1,5 +1,6 @@
 from datetime import datetime, date
 from sqlalchemy import (
+    BigInteger,
     String,
     Integer,
     Boolean,
@@ -55,6 +56,9 @@ class Evento(Base):
     sessoes: Mapped[list["Sessao"]] = relationship(
         back_populates="evento", cascade="all, delete-orphan"
     )
+    materiais: Mapped[list["Material"]] = relationship(
+        back_populates="evento", cascade="all, delete-orphan"
+    )
 
 
 class Sessao(Base):
@@ -77,6 +81,9 @@ class Sessao(Base):
     inscricoes: Mapped[list["Inscricao"]] = relationship(
         back_populates="sessao", cascade="all, delete-orphan"
     )
+    # Sem cascade de exclusão: ao remover a sessão, o material continua no
+    # evento e apenas perde o vínculo com ela (sessao_id vira NULL).
+    materiais: Mapped[list["Material"]] = relationship(back_populates="sessao")
 
 
 class Usuario(Base):
@@ -166,3 +173,46 @@ class Presenca(Base):
     motivo_correcao: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
     inscricao: Mapped["Inscricao"] = relationship()
+
+
+# --------------------------------------------------------------------------
+# Materiais dos eventos: envio, armazenamento e publicação de arquivos
+# --------------------------------------------------------------------------
+class Material(Base):
+    """
+    Arquivo (foto, slide ou documento) enviado para um evento.
+
+    O arquivo físico fica em `<UPLOAD_DIR>/eventos/<evento_id>/<nome_armazenado>`;
+    a tabela guarda só os metadados. O nome gravado em disco é gerado pelo
+    servidor (nunca o nome enviado), o que impede colisões e path traversal.
+    Todo material nasce como rascunho (`publicado=False`): só o organizador o
+    enxerga até que seja publicado.
+    """
+
+    __tablename__ = "materiais"
+    __table_args__ = (Index("idx_materiais_evento_publicado", "evento_id", "publicado"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    evento_id: Mapped[int] = mapped_column(
+        ForeignKey("eventos.id", ondelete="CASCADE"), nullable=False
+    )
+    sessao_id: Mapped[int | None] = mapped_column(
+        ForeignKey("sessoes.id", ondelete="SET NULL"), nullable=True
+    )
+    titulo: Mapped[str] = mapped_column(String(150), nullable=False)
+    descricao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    categoria: Mapped[str] = mapped_column(String(20), nullable=False)
+    nome_original: Mapped[str] = mapped_column(String(255), nullable=False)
+    nome_armazenado: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+    tipo_mime: Mapped[str] = mapped_column(String(100), nullable=False)
+    tamanho_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    publicado: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    publicado_em: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    enviado_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    criado_em: Mapped[datetime] = mapped_column(DateTime, default=agora, nullable=False)
+
+    evento: Mapped["Evento"] = relationship(back_populates="materiais")
+    sessao: Mapped["Sessao | None"] = relationship(back_populates="materiais")
+    enviado_por: Mapped["Usuario | None"] = relationship()

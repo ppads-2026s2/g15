@@ -37,6 +37,7 @@
           Sessões
         </button>
         <button class="nav-item" data-view="catalogo">📅 Encontrar atividades</button>
+        <button class="nav-item" data-view="materiais">📎 Materiais dos eventos</button>
         <button class="nav-item participant-only" data-view="minhas">🎟 Minhas inscrições</button>
         <button class="nav-item organizer-only" data-view="gestao">👥 Gerenciar inscrições</button>
         <button class="nav-item organizer-only" data-view="presenca">✅ Controle de presença</button>
@@ -163,6 +164,33 @@
         </form>
         <div class="sprint-panel"><h2>Sessões disponíveis <small id="catalogCount"></small></h2><div id="catalogList" class="session-grid" aria-live="polite"></div></div>
       </section>
+      <section class="view" id="materiaisView">
+        <div class="page-heading"><div><span class="eyebrow">Acervo dos eventos</span><h1>Materiais dos eventos</h1><p id="materiaisIntro">Fotos, slides e documentos organizados por evento.</p></div></div>
+        <div class="sprint-panel organizer-only" id="materialUploadPanel">
+          <h2>Enviar materiais</h2>
+          <form id="materialUploadForm" class="filter-grid">
+            <label>Evento<select name="evento_id" required><option value="">Selecione um evento</option></select></label>
+            <label>Sessão (opcional)<select name="sessao_id"><option value="">Evento inteiro</option></select></label>
+            <label>Tipo de material<select name="categoria"><option value="">Detectar automaticamente</option><option value="foto">Foto</option><option value="slide">Slide</option><option value="documento">Documento</option></select></label>
+            <label>Título<input name="titulo" maxlength="150" placeholder="Em vários arquivos, usa o nome de cada um"></label>
+            <label>Descrição<input name="descricao" maxlength="500" placeholder="Opcional"></label>
+            <label>Arquivo(s)<input name="arquivos" type="file" multiple required></label>
+            <label class="inline-check"><input name="publicar" type="checkbox"> Publicar assim que enviar</label>
+            <button class="primary-button" type="submit" id="materialUploadButton">Enviar</button>
+          </form>
+          <p class="s3-muted" id="materialRules"></p>
+          <p class="s3-muted">Todo material novo fica como <strong>rascunho</strong>: só os participantes o veem depois de publicado.</p>
+          <div id="materialUploadStatus" class="mat-upload-status" aria-live="polite"></div>
+        </div>
+        <div class="sprint-panel">
+          <form id="materialFilters" class="filter-grid">
+            <label>Evento<select name="evento_id"><option value="">Todos os eventos</option></select></label>
+            <label>Tipo<select name="categoria"><option value="">Todos</option><option value="foto">Fotos</option><option value="slide">Slides</option><option value="documento">Documentos</option></select></label>
+            <label class="organizer-only">Situação<select name="publicado"><option value="">Todas</option><option value="true">Publicados</option><option value="false">Rascunhos</option></select></label>
+          </form>
+          <div id="materialList" class="mat-list" aria-live="polite"></div>
+        </div>
+      </section>
       <section class="view participant-only" id="minhasView">
         <div class="page-heading"><div><span class="eyebrow">Área do participante</span><h1>Minhas inscrições</h1><p>Acompanhe suas vagas confirmadas e sua posição na fila de espera.</p></div></div>
         <div class="sprint-panel"><label class="inline-check"><input type="checkbox" id="includeCanceled"> Mostrar inscrições canceladas</label><div id="myRegistrations" class="session-grid"></div></div>
@@ -270,6 +298,23 @@
       <div class="dialog-actions"><button type="button" class="secondary-button close-dialog">Cancelar</button><button type="submit" class="primary-button">Salvar correção</button></div>
     </form>
   </dialog>
+  <dialog id="materialDialog" class="entity-dialog">
+    <form id="materialForm">
+      <div class="dialog-header"><div><span class="eyebrow">Materiais dos eventos</span><h2>Editar material</h2></div><button type="button" class="icon-button close-dialog" aria-label="Fechar">×</button></div>
+      <input type="hidden" name="id">
+      <p id="materialDialogInfo" class="s3-muted"></p>
+      <div class="form-grid">
+        <label class="field full"><span>Título</span><input name="titulo" required maxlength="150"></label>
+        <label class="field full"><span>Descrição</span><textarea name="descricao" rows="3"></textarea></label>
+        <label class="field full"><span>Sessão</span><select name="sessao_id"><option value="">Evento inteiro</option></select></label>
+      </div>
+      <div class="dialog-actions"><button type="button" class="secondary-button close-dialog">Cancelar</button><button type="submit" class="primary-button">Salvar alterações</button></div>
+    </form>
+  </dialog>
+  <dialog id="materialPreview" class="entity-dialog wide">
+    <div class="dialog-header mat-preview-header"><h2 id="materialPreviewTitle"></h2><button type="button" class="icon-button close-dialog" aria-label="Fechar">×</button></div>
+    <div class="mat-preview-body"><img id="materialPreviewImg" alt=""></div>
+  </dialog>
   <dialog id="authDialog" class="entity-dialog">
     <form id="authForm">
       <div class="dialog-header"><div><span class="eyebrow">Acesso ao sistema</span><h2 id="authTitle">Entrar</h2></div><button type="button" class="icon-button close-dialog" aria-label="Fechar">×</button></div>
@@ -285,5 +330,6 @@
   <script src="/static/app.js" defer></script>
   <script src="/static/sprint3.js" defer></script>
   <script src="/static/presenca.js" defer></script>
+  <script src="/static/materiais.js" defer></script>
 </body>
 </html>
