@@ -91,3 +91,29 @@ CREATE TABLE IF NOT EXISTS presencas (
     atualizada_por_id   INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
     motivo_correcao     VARCHAR(300)
 );
+
+-- ---------------------------------------------------------------------------
+-- Materiais dos eventos (fotos, slides e documentos)
+-- ---------------------------------------------------------------------------
+-- O arquivo fica em disco (UPLOAD_DIR/eventos/<evento_id>/<nome_armazenado>);
+-- aqui ficam só os metadados. Material novo é rascunho até ser publicado.
+CREATE TABLE IF NOT EXISTS materiais (
+    id               SERIAL PRIMARY KEY,
+    evento_id        INTEGER NOT NULL REFERENCES eventos(id) ON DELETE CASCADE,
+    sessao_id        INTEGER REFERENCES sessoes(id) ON DELETE SET NULL,
+    titulo           VARCHAR(150) NOT NULL,
+    descricao        TEXT,
+    categoria        VARCHAR(20) NOT NULL
+                     CHECK (categoria IN ('foto', 'slide', 'documento')),
+    nome_original    VARCHAR(255) NOT NULL,
+    nome_armazenado  VARCHAR(100) NOT NULL UNIQUE,
+    tipo_mime        VARCHAR(100) NOT NULL,
+    tamanho_bytes    BIGINT NOT NULL CHECK (tamanho_bytes > 0),
+    publicado        BOOLEAN NOT NULL DEFAULT FALSE,
+    publicado_em     TIMESTAMP,
+    enviado_por_id   INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    criado_em        TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_materiais_evento_publicado
+    ON materiais (evento_id, publicado);

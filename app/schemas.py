@@ -328,3 +328,54 @@ class ListaPresencaEventoOut(BaseModel):
     evento_nome: str
     resumo: ResumoPresencaOut
     itens: list[PresencaInscritoOut]
+
+
+# --------------------------------------------------------------------------
+# Materiais dos eventos
+# --------------------------------------------------------------------------
+CategoriaMaterial = Literal["foto", "slide", "documento"]
+
+
+class MaterialOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    evento_id: int
+    evento_nome: str
+    sessao_id: int | None = None
+    sessao_titulo: str | None = None
+    titulo: str
+    descricao: str | None = None
+    categoria: CategoriaMaterial
+    nome_original: str
+    tipo_mime: str
+    tamanho_bytes: int
+    publicado: bool
+    publicado_em: datetime | None = None
+    criado_em: datetime
+
+
+class MaterialUpdate(BaseModel):
+    """Edição dos dados do material (o arquivo em si não é substituído)."""
+
+    titulo: str | None = None
+    descricao: str | None = None
+    sessao_id: int | None = None
+
+    @field_validator("titulo")
+    @classmethod
+    def titulo_valido(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = v.strip()
+        if not v:
+            raise ValueError("titulo não pode ficar em branco")
+        if len(v) > 150:
+            raise ValueError("titulo deve ter no máximo 150 caracteres")
+        return v
+
+
+class RegraArquivoOut(BaseModel):
+    categoria: CategoriaMaterial
+    rotulo: str
+    extensoes: list[str]
+    tamanho_maximo_bytes: int
