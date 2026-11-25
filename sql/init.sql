@@ -117,3 +117,23 @@ CREATE TABLE IF NOT EXISTS materiais (
 
 CREATE INDEX IF NOT EXISTS idx_materiais_evento_publicado
     ON materiais (evento_id, publicado);
+
+-- Participantes que entraram no evento SEM inscrição prévia (cadastro no dia).
+-- Tabela separada de inscricoes: inscritos e não inscritos nunca se misturam.
+-- email (minúsculas) e documento (só letras/números) únicos por evento evitam duplicidade.
+CREATE TABLE IF NOT EXISTS participantes_presenciais (
+    id                  SERIAL PRIMARY KEY,
+    evento_id           INTEGER NOT NULL REFERENCES eventos(id) ON DELETE CASCADE,
+    sessao_id           INTEGER REFERENCES sessoes(id) ON DELETE SET NULL,
+    nome                VARCHAR(120) NOT NULL,
+    email               VARCHAR(150) NOT NULL,
+    documento           VARCHAR(30),                     -- RA ou CPF, normalizado
+    telefone            VARCHAR(30),
+    registrado_em       TIMESTAMP NOT NULL DEFAULT NOW(),
+    registrado_por_id   INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    CONSTRAINT uq_presencial_evento_email UNIQUE (evento_id, email),
+    CONSTRAINT uq_presencial_evento_documento UNIQUE (evento_id, documento)
+);
+
+CREATE INDEX IF NOT EXISTS idx_presenciais_evento
+    ON participantes_presenciais (evento_id, sessao_id);

@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import crud_usuarios, storage
 from app.database import Base, SessionLocal, engine
-from app.routers import auth, espacos, eventos, inscricoes, materiais, presencas, sessoes
+from app.routers import auth, espacos, eventos, inscricoes, materiais, presencas, presenciais, sessoes
 
 Base.metadata.create_all(bind=engine)
 
@@ -26,7 +26,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Auditório Inteligente API",
-    description="Gestão de espaços, eventos e sessões, com inscrições, presença e materiais dos eventos",
+    description="Gestão de espaços, eventos e sessões, com inscrições, presença, materiais dos eventos e participantes presenciais",
     version="0.3.0",
     lifespan=lifespan,
 )
@@ -38,6 +38,7 @@ app.include_router(sessoes.router)
 app.include_router(inscricoes.router)
 app.include_router(presencas.router)
 app.include_router(materiais.router)
+app.include_router(presenciais.router)
 
 
 @app.middleware("http")

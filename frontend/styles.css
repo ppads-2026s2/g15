@@ -275,3 +275,8 @@ tbody tr:hover { background: #fdfbfb; }
 .mat-preview-body { padding: 18px 26px 26px; text-align: center; }
 .mat-preview-body img { max-width: 100%; max-height: 70vh; border-radius: 10px; }
 .mat-list { margin-top: 22px; }
+
+/* Sprint 4 — participantes presenciais (sem inscrição) */
+#presenciaisView .sprint-panel + .sprint-panel { margin-top: 18px; }
+#presenciaisView .walkin-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+#presenciaisView td small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }

@@ -41,6 +41,7 @@
         <button class="nav-item participant-only" data-view="minhas">🎟 Minhas inscrições</button>
         <button class="nav-item organizer-only" data-view="gestao">👥 Gerenciar inscrições</button>
         <button class="nav-item organizer-only" data-view="presenca">✅ Controle de presença</button>
+        <button class="nav-item organizer-only" data-view="presenciais">🚪 Participantes presenciais</button>
         <button class="nav-item organizer-only" data-view="usuarios">⚙ Usuários e perfis</button>
       </nav>
 
@@ -216,6 +217,31 @@
         <div class="table-toolbar"><p class="s3-muted">A chamada de cada sessão abre 30 minutos antes do início. Só inscrições confirmadas aparecem aqui.</p><button type="button" id="markAllPresent" class="secondary-button">Marcar pendentes da sessão como presentes</button></div>
         <div id="attendanceResults" class="table-wrap" aria-live="polite"><p>Selecione um evento para consultar a lista de presença.</p></div></div>
       </section>
+      <section class="view organizer-only" id="presenciaisView">
+        <div class="page-heading"><div><span class="eyebrow">Área do organizador</span><h1>Participantes presenciais</h1><p>Cadastre quem entrou no evento sem inscrição prévia. Estes participantes ficam separados dos inscritos.</p></div></div>
+        <div class="sprint-panel">
+          <h2>Novo cadastro no dia do evento</h2>
+          <form id="walkinForm" class="form-grid" novalidate>
+            <label class="field"><span>Evento</span><select name="evento_id" required><option value="">Selecione um evento</option></select></label>
+            <label class="field"><span>Sessão (opcional)</span><select name="sessao_id"><option value="">Evento todo</option></select></label>
+            <label class="field full"><span>Nome completo</span><input name="nome" required maxlength="120" autocomplete="off" placeholder="Nome do participante"></label>
+            <label class="field"><span>E-mail</span><input name="email" type="email" required maxlength="150" autocomplete="off" placeholder="nome@exemplo.com"></label>
+            <label class="field"><span>RA ou CPF (opcional)</span><input name="documento" maxlength="30" autocomplete="off" placeholder="Ajuda a evitar duplicidade"></label>
+            <label class="field"><span>Telefone (opcional)</span><input name="telefone" maxlength="30" autocomplete="off" placeholder="(11) 90000-0000"></label>
+            <div class="field full walkin-actions"><button class="primary-button" type="submit" id="walkinSubmit">Cadastrar participante</button><button class="secondary-button" type="button" id="walkinClear">Limpar</button></div>
+          </form>
+        </div>
+        <div class="sprint-panel">
+          <h2>Participantes sem inscrição <small id="walkinCount"></small></h2>
+          <form id="walkinFilters" class="filter-grid">
+            <label>Evento<select name="evento_id"><option value="">Selecione um evento</option></select></label>
+            <label>Sessão<select name="sessao_id"><option value="">Todas as sessões</option></select></label>
+            <label>Buscar<input name="busca" type="search" placeholder="Nome, e-mail, RA ou CPF"></label>
+            <button class="primary-button" type="submit">Consultar</button>
+          </form>
+          <div id="walkinResults" class="table-wrap" aria-live="polite"><p>Selecione um evento para consultar os participantes presenciais.</p></div>
+        </div>
+      </section>
       <section class="view organizer-only" id="usuariosView">
         <div class="page-heading"><div><span class="eyebrow">Administração</span><h1>Usuários e perfis</h1><p>Administradores gerenciam espaços, eventos, sessões e inscrições. Usuários reservam vagas e acompanham suas inscrições.</p></div></div>
         <div class="sprint-panel">
@@ -331,5 +357,6 @@
   <script src="/static/sprint3.js" defer></script>
   <script src="/static/presenca.js" defer></script>
   <script src="/static/materiais.js" defer></script>
+  <script src="/static/presenciais.js" defer></script>
 </body>
 </html>

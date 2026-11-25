@@ -216,3 +216,45 @@ class Material(Base):
     evento: Mapped["Evento"] = relationship(back_populates="materiais")
     sessao: Mapped["Sessao | None"] = relationship(back_populates="materiais")
     enviado_por: Mapped["Usuario | None"] = relationship()
+
+
+# --------------------------------------------------------------------------
+# Sprint 4: participantes presenciais (sem inscrição prévia)
+# --------------------------------------------------------------------------
+class ParticipantePresencial(Base):
+    """
+    Pessoa que entrou no evento SEM inscrição prévia e foi cadastrada no dia.
+
+    Fica numa tabela própria, separada de `inscricoes`, para que inscritos e
+    não inscritos nunca se misturem. Está sempre associada a um evento (e,
+    opcionalmente, a uma sessão desse evento).
+
+    Duplicidade: o e-mail é guardado em minúsculas e o documento (RA/CPF) só
+    com letras e números; as constraints únicas por evento são a trava final.
+    """
+
+    __tablename__ = "participantes_presenciais"
+    __table_args__ = (
+        UniqueConstraint("evento_id", "email", name="uq_presencial_evento_email"),
+        UniqueConstraint("evento_id", "documento", name="uq_presencial_evento_documento"),
+        Index("idx_presenciais_evento", "evento_id", "sessao_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    evento_id: Mapped[int] = mapped_column(
+        ForeignKey("eventos.id", ondelete="CASCADE"), nullable=False
+    )
+    sessao_id: Mapped[int | None] = mapped_column(
+        ForeignKey("sessoes.id", ondelete="SET NULL"), nullable=True
+    )
+    nome: Mapped[str] = mapped_column(String(120), nullable=False)
+    email: Mapped[str] = mapped_column(String(150), nullable=False)
+    documento: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    telefone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    registrado_em: Mapped[datetime] = mapped_column(DateTime, default=agora, nullable=False)
+    registrado_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+
+    evento: Mapped["Evento"] = relationship()
+    sessao: Mapped["Sessao | None"] = relationship()
