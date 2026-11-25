@@ -98,6 +98,9 @@ Também é possível usar o painel **Testing** do VS Code ou a configuração
 - `POST/GET/PUT/DELETE /sessoes` — cadastro de sessões, com checagem
   automática de conflito de horário por espaço (retorna `409 Conflict`
   quando já existe sessão sobreposta no mesmo espaço)
+- `POST/GET /eventos/{id}/materiais`, `GET/PATCH/DELETE /materiais/{id}` — envio,
+  consulta e publicação de fotos, slides e documentos dos eventos
+  (detalhes em `docs/materiais.md`; arquivos ficam em `UPLOAD_DIR`)
 
 ## 5. Commit individual de cada integrante (obrigatório na entrega)
 Cada membro deve fazer commit(s) com **seu próprio usuário/e-mail do

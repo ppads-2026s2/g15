@@ -1,13 +1,13 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import crud_usuarios
+from app import crud_usuarios, storage
 from app.database import Base, SessionLocal, engine
-from app.routers import auth, espacos, eventos, inscricoes, presencas, sessoes, ead
+from app.routers import auth, espacos, eventos, inscricoes, sessoes
 
 Base.metadata.create_all(bind=engine)
 
@@ -26,7 +26,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Auditório Inteligente API",
-    description="Gestão de espaços, eventos e sessões, com inscrições de participantes",
+    description="Gestão de espaços, eventos e sessões, com inscrições, presença e materiais dos eventos",
     version="0.3.0",
     lifespan=lifespan,
 )
@@ -36,8 +36,6 @@ app.include_router(espacos.router)
 app.include_router(eventos.router)
 app.include_router(sessoes.router)
 app.include_router(inscricoes.router)
-app.include_router(presencas.router)
-app.include_router(ead.router)
 
 frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
 app.mount("/static", StaticFiles(directory=frontend_dir), name="static")

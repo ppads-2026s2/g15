@@ -3,7 +3,7 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy import select, and_, func, or_
 from sqlalchemy.orm import Session
 
-from app import crud_inscricoes, models, schemas
+from app import crud_inscricoes, models, schemas, storage
 
 
 def _padrao_busca(termo: str) -> str:
@@ -118,8 +118,11 @@ def atualizar_evento(
 
 
 def remover_evento(db: Session, evento: models.Evento) -> None:
+    evento_id = evento.id
     db.delete(evento)
     db.commit()
+    # Os registros dos materiais saem em cascata; aqui saem os arquivos.
+    storage.remover_pasta_do_evento(evento_id)
 
 
 class ConflitoDeHorarioError(Exception):
