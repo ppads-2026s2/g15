@@ -379,3 +379,82 @@ class RegraArquivoOut(BaseModel):
     rotulo: str
     extensoes: list[str]
     tamanho_maximo_bytes: int
+
+
+# --------------------------------------------------------------------------
+# Sprint 4: participantes presenciais (sem inscrição prévia)
+# --------------------------------------------------------------------------
+def normalizar_documento(valor: str | None) -> str | None:
+    """RA/CPF só com letras e números, em maiúsculas ('123.456.789-00' -> '12345678900')."""
+    limpo = re.sub(r"[^0-9A-Za-z]", "", valor or "").upper()
+    return limpo or None
+
+
+class ParticipantePresencialCreate(BaseModel):
+    """Dados preenchidos na entrada do evento por quem não tinha inscrição."""
+
+    model_config = ConfigDict(extra="forbid")
+    evento_id: int
+    sessao_id: int | None = None
+    nome: str = Field(min_length=1, max_length=120)
+    email: str = Field(max_length=150)
+    documento: str | None = Field(default=None, max_length=30)
+    telefone: str | None = Field(default=None, max_length=30)
+
+    @field_validator("nome")
+    @classmethod
+    def nome_valido(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if len(v) < 2:
+            raise ValueError("Informe o nome completo do participante")
+        return v
+
+    @field_validator("email")
+    @classmethod
+    def email_valido(cls, v: str) -> str:
+        v = v.strip().lower()
+        if not _EMAIL_RE.match(v):
+            raise ValueError("e-mail inválido")
+        return v
+
+    @field_validator("documento")
+    @classmethod
+    def documento_valido(cls, v: str | None) -> str | None:
+        documento = normalizar_documento(v)
+        if v and v.strip() and (documento is None or len(documento) < 4):
+            raise ValueError("documento inválido (informe RA ou CPF)")
+        return documento
+
+    @field_validator("telefone")
+    @classmethod
+    def telefone_valido(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        if not v:
+            return None
+        if len(re.sub(r"\D", "", v)) < 8:
+            raise ValueError("telefone inválido")
+        return v
+
+
+class ParticipantePresencialOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    evento_id: int
+    evento_nome: str
+    sessao_id: int | None = None
+    sessao_titulo: str | None = None
+    nome: str
+    email: str
+    documento: str | None = None
+    telefone: str | None = None
+    # Sempre "nao_inscrito": separa estes registros dos inscritos (Usuario/Inscricao).
+    tipo: Literal["nao_inscrito"] = "nao_inscrito"
+    registrado_em: datetime
+    registrado_por_id: int | None = None
+
+
+class ListaParticipantesPresenciaisOut(BaseModel):
+    evento_id: int
+    evento_nome: str
+    total: int
+    itens: list[ParticipantePresencialOut]

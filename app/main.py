@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import crud_usuarios, storage
 from app.database import Base, SessionLocal, engine
-from app.routers import auth, espacos, eventos, inscricoes, sessoes
+from app.routers import auth, espacos, eventos, inscricoes, materiais, presencas, presenciais, sessoes
 
 Base.metadata.create_all(bind=engine)
 
@@ -26,7 +26,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Auditório Inteligente API",
-    description="Gestão de espaços, eventos e sessões, com inscrições, presença e materiais dos eventos",
+    description="Gestão de espaços, eventos e sessões, com inscrições, presença, materiais dos eventos e participantes presenciais",
     version="0.3.0",
     lifespan=lifespan,
 )
@@ -36,6 +36,23 @@ app.include_router(espacos.router)
 app.include_router(eventos.router)
 app.include_router(sessoes.router)
 app.include_router(inscricoes.router)
+app.include_router(presencas.router)
+app.include_router(materiais.router)
+app.include_router(presenciais.router)
+
+
+@app.middleware("http")
+async def limitar_tamanho_do_upload(request: Request, call_next):
+    """Recusa cedo envios de materiais claramente acima do maior limite."""
+    if request.method == "POST" and request.url.path.endswith("/materiais"):
+        tamanho = request.headers.get("content-length", "")
+        # margem de 1 MB para os campos do formulário multipart
+        if tamanho.isdigit() and int(tamanho) > storage.maior_limite() + 1024 * 1024:
+            return JSONResponse(
+                status_code=413,
+                content={"detail": "Arquivo acima do tamanho máximo permitido."},
+            )
+    return await call_next(request)
 
 frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
 app.mount("/static", StaticFiles(directory=frontend_dir), name="static")

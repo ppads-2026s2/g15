@@ -17,11 +17,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 from app.tempo import agora
 
-
+# Papéis de usuário
 PAPEL_ORGANIZADOR = "organizador"
 PAPEL_PARTICIPANTE = "participante"
 
-
+# Status de inscrição
 STATUS_CONFIRMADA = "confirmada"
 STATUS_LISTA_ESPERA = "lista_espera"
 STATUS_CANCELADA = "cancelada"
@@ -138,3 +138,123 @@ class Inscricao(Base):
 
     usuario: Mapped["Usuario"] = relationship(back_populates="inscricoes")
     sessao: Mapped["Sessao"] = relationship(back_populates="inscricoes")
+
+
+# --------------------------------------------------------------------------
+# Sprint 4: gestão de presença
+# --------------------------------------------------------------------------
+class Presenca(Base):
+    """
+    Registro de presença de UMA inscrição confirmada.
+
+    Existe no máximo um registro por inscrição (inscricao_id é único). Como a
+    inscrição pertence a uma sessão, e a sessão a um evento, a presença fica
+    sempre vinculada ao evento correto: inscrição -> sessão -> evento.
+    Corrigir não cria outro registro: atualiza este e guarda quem corrigiu,
+    quando e por quê.
+    """
+
+    __tablename__ = "presencas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    inscricao_id: Mapped[int] = mapped_column(
+        ForeignKey("inscricoes.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    presente: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    observacao: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    registrada_em: Mapped[datetime] = mapped_column(DateTime, default=agora, nullable=False)
+    registrada_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    atualizada_em: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    atualizada_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    motivo_correcao: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+    inscricao: Mapped["Inscricao"] = relationship()
+
+
+# --------------------------------------------------------------------------
+# Materiais dos eventos: envio, armazenamento e publicação de arquivos
+# --------------------------------------------------------------------------
+class Material(Base):
+    """
+    Arquivo (foto, slide ou documento) enviado para um evento.
+
+    O arquivo físico fica em `<UPLOAD_DIR>/eventos/<evento_id>/<nome_armazenado>`;
+    a tabela guarda só os metadados. O nome gravado em disco é gerado pelo
+    servidor (nunca o nome enviado), o que impede colisões e path traversal.
+    Todo material nasce como rascunho (`publicado=False`): só o organizador o
+    enxerga até que seja publicado.
+    """
+
+    __tablename__ = "materiais"
+    __table_args__ = (Index("idx_materiais_evento_publicado", "evento_id", "publicado"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    evento_id: Mapped[int] = mapped_column(
+        ForeignKey("eventos.id", ondelete="CASCADE"), nullable=False
+    )
+    sessao_id: Mapped[int | None] = mapped_column(
+        ForeignKey("sessoes.id", ondelete="SET NULL"), nullable=True
+    )
+    titulo: Mapped[str] = mapped_column(String(150), nullable=False)
+    descricao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    categoria: Mapped[str] = mapped_column(String(20), nullable=False)
+    nome_original: Mapped[str] = mapped_column(String(255), nullable=False)
+    nome_armazenado: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+    tipo_mime: Mapped[str] = mapped_column(String(100), nullable=False)
+    tamanho_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    publicado: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    publicado_em: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    enviado_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    criado_em: Mapped[datetime] = mapped_column(DateTime, default=agora, nullable=False)
+
+    evento: Mapped["Evento"] = relationship(back_populates="materiais")
+    sessao: Mapped["Sessao | None"] = relationship(back_populates="materiais")
+    enviado_por: Mapped["Usuario | None"] = relationship()
+
+
+# --------------------------------------------------------------------------
+# Sprint 4: participantes presenciais (sem inscrição prévia)
+# --------------------------------------------------------------------------
+class ParticipantePresencial(Base):
+    """
+    Pessoa que entrou no evento SEM inscrição prévia e foi cadastrada no dia.
+
+    Fica numa tabela própria, separada de `inscricoes`, para que inscritos e
+    não inscritos nunca se misturem. Está sempre associada a um evento (e,
+    opcionalmente, a uma sessão desse evento).
+
+    Duplicidade: o e-mail é guardado em minúsculas e o documento (RA/CPF) só
+    com letras e números; as constraints únicas por evento são a trava final.
+    """
+
+    __tablename__ = "participantes_presenciais"
+    __table_args__ = (
+        UniqueConstraint("evento_id", "email", name="uq_presencial_evento_email"),
+        UniqueConstraint("evento_id", "documento", name="uq_presencial_evento_documento"),
+        Index("idx_presenciais_evento", "evento_id", "sessao_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    evento_id: Mapped[int] = mapped_column(
+        ForeignKey("eventos.id", ondelete="CASCADE"), nullable=False
+    )
+    sessao_id: Mapped[int | None] = mapped_column(
+        ForeignKey("sessoes.id", ondelete="SET NULL"), nullable=True
+    )
+    nome: Mapped[str] = mapped_column(String(120), nullable=False)
+    email: Mapped[str] = mapped_column(String(150), nullable=False)
+    documento: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    telefone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    registrado_em: Mapped[datetime] = mapped_column(DateTime, default=agora, nullable=False)
+    registrado_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+
+    evento: Mapped["Evento"] = relationship()
+    sessao: Mapped["Sessao | None"] = relationship()
