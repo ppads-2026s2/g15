@@ -85,7 +85,7 @@ async function loadData() {
     state.sessoes = sessoes;
     renderAll();
   } catch (error) {
-    toast(`Erro ao carregar dados: ${error.message}`, true);
+    toast('Não foi possível carregar as informações. Tente novamente em instantes.', true);
   }
 }
 

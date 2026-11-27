@@ -6,7 +6,9 @@
   <meta name="theme-color" content="#e3052e">
   <title>Auditório Inteligente | Mackenzie</title>
   <link rel="icon" href="/static/logo-mackenzie.jfif" type="image/jpeg">
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/styles.css?v=4.0.1">
+  <link rel="stylesheet" href="/static/institucional.css?v=3">
+  <link rel="stylesheet" href="/static/experience.css?v=1">
 </head>
 <body>
   <div class="app-shell">
@@ -36,32 +38,32 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20Zm0-2a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm1-9h4v2h-6V7h2v4Z"/></svg>
           Sessões
         </button>
-        <button class="nav-item" data-view="catalogo">📅 Encontrar atividades</button>
-        <button class="nav-item" data-view="materiais">📎 Materiais dos eventos</button>
-        <button class="nav-item participant-only" data-view="minhas">🎟 Minhas inscrições</button>
-        <button class="nav-item organizer-only" data-view="gestao">👥 Gerenciar inscrições</button>
-        <button class="nav-item organizer-only" data-view="presenca">✅ Controle de presença</button>
-        <button class="nav-item organizer-only" data-view="presenciais">🚪 Participantes presenciais</button>
-        <button class="nav-item organizer-only" data-view="usuarios">⚙ Usuários e perfis</button>
+        <button class="nav-item" data-view="catalogo">Encontrar atividades</button>
+        <button class="nav-item" data-view="materiais">Materiais dos eventos</button>
+        <button class="nav-item participant-only" data-view="minhas">Minhas inscrições</button>
+        <button class="nav-item organizer-only" data-view="gestao">Gerenciar inscrições</button>
+        <button class="nav-item organizer-only" data-view="presenca">Controle de presença</button>
+        <button class="nav-item organizer-only" data-view="presenciais">Participantes presenciais</button>
+        <button class="nav-item organizer-only" data-view="usuarios">Usuários e perfis</button>
+        <button class="nav-item" data-view="certificados">Certificados</button>
+        <button class="nav-item" data-view="ead">Participação EaD</button>
+        <button class="nav-item organizer-only" data-view="relatorios">Relatórios</button>
       </nav>
 
-      <div class="sidebar-footer">
-        <span class="status-dot"></span>
-        <div><strong>Sistema online</strong><small>API conectada</small></div>
-      </div>
+      <div class="sidebar-footer"><span>Mackenzie</span><small>Universidade Presbiteriana</small></div>
     </aside>
+    <button class="menu-backdrop" id="closeNavigation" aria-label="Fechar menu" tabindex="-1"></button>
 
     <main class="main-content">
       <header class="topbar">
-        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu" aria-expanded="false">
           <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4V6Zm0 5h16v2H4v-2Zm0 5h16v2H4v-2Z"/></svg>
         </button>
         <div class="topbar-title">
-          <span class="eyebrow">Universidade Presbiteriana Mackenzie</span>
-          <strong>Gestão de Eventos e Auditórios</strong>
+          <span class="eyebrow">Auditório Inteligente</span>
+          <strong id="currentSection">Programação</strong>
         </div>
         <div class="topbar-actions">
-          <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">Documentação API</a>
           <span id="sessionRole" class="badge neutral">Visitante</span><span id="sessionName" class="avatar">Visitante</span><button id="authButton" class="secondary-button" type="button">Entrar</button>
         </div>
       </header>
@@ -70,7 +72,7 @@
         <div class="page-heading hero-heading">
           <div>
             <span class="eyebrow">Painel administrativo</span>
-            <h1>Olá, Grupo 15.</h1>
+            <h1>Visão geral.</h1>
             <p>Organize ambientes, eventos e sessões em um só lugar.</p>
           </div>
           <div class="today-card">
@@ -153,7 +155,7 @@
         </article>
       </section>
       <section class="view" id="catalogoView">
-        <div class="page-heading"><div><span class="eyebrow">Programação acadêmica</span><h1>Encontre sua próxima atividade</h1><p>Confira as vagas disponíveis e inscreva-se em sessões, palestras e workshops.</p></div></div>
+        <div class="catalog-hero"><div class="catalog-hero-copy"><span class="eyebrow">Agenda Mackenzie</span><h1>Boas ideias.<br><em>Grandes encontros.</em></h1><p>Descubra palestras, workshops e experiências<br> que fazem parte da sua formação.</p><a class="hero-link" href="#catalogFilters">Encontre sua próxima atividade <span aria-hidden="true">↗</span></a></div><div class="hero-art" aria-hidden="true"><div class="emblem-disc"><img src="/static/logo-mackenzie.jfif" alt=""></div></div></div>
         <form id="catalogFilters" class="sprint-panel filter-grid">
           <label>Buscar atividade<input name="busca" type="search" placeholder="Título, descrição ou responsável"></label>
           <label>Evento<select name="evento_id"><option value="">Todos os eventos</option></select></label>
@@ -250,6 +252,41 @@
           <div id="usersResults" class="table-wrap" aria-live="polite"></div>
         </div>
       </section>
+      <section id="certificadosView" class="view">
+        <div class="page-heading"><div><span class="eyebrow">Participação acadêmica</span><h1>Certificados</h1><p>Os certificados são emitidos automaticamente nesta consulta, após o término da sessão e a validação da presença.</p></div></div>
+        <div class="panel"><form id="certificateFilters" class="s3-filters"><label class="field"><span>Evento</span><select name="evento_id"><option value="">Todos</option></select></label><button class="primary-button">Consultar certificados</button></form><div id="certificateResults" class="table-wrap"><p>Entre na sua conta para consultar os certificados.</p></div></div>
+        <div class="panel organizer-only"><h2>Palestrantes e voluntários</h2><p>Selecione uma conta cadastrada e registre a evidência de atuação. Para corrigir, salve novamente a mesma pessoa, sessão e função.</p>
+          <form id="activityForm" class="form-grid">
+            <label class="field"><span>Pessoa</span><select name="usuario_id" required></select></label>
+            <label class="field"><span>Sessão</span><select name="sessao_id" required></select></label>
+            <label class="field"><span>Função</span><select name="tipo"><option value="palestrante">Palestrante</option><option value="voluntario">Voluntário</option></select></label>
+            <label class="field"><span>Atuação</span><select name="confirmada"><option value="false">Pendente</option><option value="true">Confirmada após o término</option></select></label>
+            <label class="field full"><span>Evidência / justificativa</span><textarea name="evidencia" required minlength="5" maxlength="500"></textarea></label>
+            <button class="primary-button">Salvar atuação</button>
+          </form><div id="activityResults" class="table-wrap"></div>
+        </div>
+        <div class="panel"><h2>Verificar autenticidade</h2><form id="verifyCertificate" class="s3-filters"><label class="field"><span>Código do certificado</span><input name="codigo" required maxlength="36"></label><button class="secondary-button">Verificar</button></form><p id="certificateVerification" role="status"></p></div>
+      </section>
+      <section id="relatoriosView" class="view organizer-only">
+        <div class="page-heading"><div><span class="eyebrow">Gestão integrada</span><h1>Relatórios de participação</h1><p>Inscrições, presença, participantes sem inscrição e participação EaD em uma única consulta.</p></div></div>
+        <div class="panel"><form id="reportFilters" class="form-grid">
+          <label class="field"><span>Evento</span><select name="evento_id"><option value="">Todos</option></select></label>
+          <label class="field"><span>Sessão</span><select name="sessao_id"><option value="">Todas</option></select></label>
+          <label class="field"><span>Participante (nome ou e-mail)</span><input name="participante" maxlength="150"></label>
+          <label class="field"><span>Função</span><select name="tipo"><option value="">Todas</option><option value="aluno">Aluno</option><option value="palestrante">Palestrante</option><option value="voluntario">Voluntário</option></select></label>
+          <label class="field"><span>Vínculo</span><select name="vinculo"><option value="">Todos</option><option value="inscrito">Inscrito</option><option value="nao_inscrito">Não inscrito</option><option value="equipe">Equipe</option></select></label>
+          <label class="field"><span>Modalidade</span><select name="modalidade"><option value="">Todas</option><option value="presencial">Presencial</option><option value="ead">EaD (inclui híbrida)</option><option value="hibrida">Híbrida</option></select></label>
+          <label class="field"><span>Presença</span><select name="presenca"><option value="">Todas</option><option value="presente">Presente</option><option value="ausente">Ausente</option><option value="pendente">Pendente</option></select></label>
+          <div class="dialog-actions"><button class="primary-button">Consultar</button><button type="button" class="secondary-button" id="downloadReport">Baixar CSV</button></div>
+        </form><p id="reportSummary" role="status"></p><div id="reportResults" class="table-wrap"></div></div>
+      </section>
+      <section id="eadView" class="view">
+        <div class="page-heading"><div><h1>Participação EaD</h1><p>Assista à transmissão e valide sua participação usando o código apresentado.</p></div></div>
+        <div id="eadLinks" class="panel"></div>
+        <div class="panel participant-only"><form id="eadValidateForm" class="form-grid"><label class="field"><span>Sessão</span><select name="sessao_id" required></select></label><label class="field"><span>Código</span><input name="codigo" required minlength="4" maxlength="60"></label><button class="primary-button">Validar participação</button></form><div id="eadMinhas" class="table-wrap"></div></div>
+        <div class="panel organizer-only"><h2>Configurar transmissão</h2><form id="eadConfigForm" class="form-grid"><label class="field"><span>Sessão</span><select name="sessao_id" required></select></label><label class="field"><span>URL do YouTube</span><input name="youtube_url" type="url" required></label><label class="field"><span>Abertura da validação</span><input name="abre_em" type="datetime-local" required></label><label class="field"><span>Fechamento da validação</span><input name="fecha_em" type="datetime-local" required></label><button class="primary-button">Gerar código</button></form><p id="eadCodigoGerado"></p>
+        <form id="eadConsultaForm" class="s3-filters"><label class="field"><span>Evento</span><select name="evento_id"></select></label><button class="secondary-button">Consultar participações</button></form><div id="eadResultados" class="table-wrap"></div></div>
+      </section>
     </main>
   </div>
 
@@ -341,22 +378,21 @@
     <div class="dialog-header mat-preview-header"><h2 id="materialPreviewTitle"></h2><button type="button" class="icon-button close-dialog" aria-label="Fechar">×</button></div>
     <div class="mat-preview-body"><img id="materialPreviewImg" alt=""></div>
   </dialog>
-  <dialog id="authDialog" class="entity-dialog">
-    <form id="authForm">
-      <div class="dialog-header"><div><span class="eyebrow">Acesso ao sistema</span><h2 id="authTitle">Entrar</h2></div><button type="button" class="icon-button close-dialog" aria-label="Fechar">×</button></div>
-      <div class="form-grid">
-        <label class="field full" id="authNameField" hidden><span>Nome completo</span><input name="nome" autocomplete="name"></label>
-        <label class="field full"><span>E-mail</span><input name="email" type="email" autocomplete="email" required></label>
-        <label class="field full"><span>Senha</span><input name="senha" type="password" minlength="6" autocomplete="current-password" required></label>
-      </div>
-      <div class="dialog-actions"><button type="button" class="secondary-button" id="toggleAuthMode">Criar conta</button><button type="submit" class="primary-button" id="submitAuth">Entrar</button></div>
+  <dialog id="revokeCertificateDialog" class="entity-dialog">
+    <form id="revokeCertificateForm"><div class="dialog-header"><h2>Revogar certificado</h2><button type="button" class="icon-button close-dialog" aria-label="Fechar">×</button></div>
+      <p>A revogação impede novos downloads e passa a constar na verificação de autenticidade.</p><input name="certificado_id" type="hidden">
+      <label class="field"><span>Motivo</span><textarea name="motivo" required minlength="5" maxlength="300"></textarea></label>
+      <div class="dialog-actions"><button type="button" class="secondary-button close-dialog">Cancelar</button><button class="primary-button">Confirmar revogação</button></div>
     </form>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="/static/app.js" defer></script>
-  <script src="/static/sprint3.js" defer></script>
+  <script src="/static/app.js?v=5" defer></script>
+  <script src="/static/sprint3.js?v=6" defer></script>
   <script src="/static/presenca.js" defer></script>
   <script src="/static/materiais.js" defer></script>
   <script src="/static/presenciais.js" defer></script>
+  <script src="/static/ead.js" defer></script>
+  <script src="/static/certificados-relatorios.js?v=4.0" defer></script>
+  <script src="/static/institucional.js?v=4" defer></script>
 </body>
 </html>

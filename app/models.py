@@ -27,6 +27,65 @@ STATUS_LISTA_ESPERA = "lista_espera"
 STATUS_CANCELADA = "cancelada"
 
 
+class CodigoEad(Base):
+    __tablename__ = "codigos_ead"
+    sessao_id: Mapped[int] = mapped_column(ForeignKey("sessoes.id", ondelete="CASCADE"), primary_key=True)
+    codigo_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    youtube_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    abre_em: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    fecha_em: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    sessao: Mapped["Sessao"] = relationship(back_populates="codigo_ead")
+
+
+class ValidacaoEad(Base):
+    __tablename__ = "validacoes_ead"
+    __table_args__ = (UniqueConstraint("usuario_id", "sessao_id", name="uq_ead_aluno_sessao"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False)
+    sessao_id: Mapped[int] = mapped_column(ForeignKey("sessoes.id", ondelete="CASCADE"), nullable=False)
+    validada_em: Mapped[datetime] = mapped_column(DateTime, default=agora, nullable=False)
+    usuario: Mapped["Usuario"] = relationship()
+    sessao: Mapped["Sessao"] = relationship(back_populates="validacoes_ead")
+
+
+class Atuacao(Base):
+    """Atuação de palestrante/voluntário atestada pelo organizador."""
+    __tablename__ = "atuacoes"
+    __table_args__ = (UniqueConstraint("usuario_id", "sessao_id", "tipo", name="uq_atuacao"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False)
+    sessao_id: Mapped[int] = mapped_column(ForeignKey("sessoes.id", ondelete="CASCADE"), nullable=False)
+    tipo: Mapped[str] = mapped_column(String(20), nullable=False)
+    confirmada: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    evidencia: Mapped[str] = mapped_column(String(500), nullable=False)
+    registrada_por_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), nullable=False)
+    atualizada_em: Mapped[datetime] = mapped_column(DateTime, default=agora, nullable=False)
+    usuario: Mapped["Usuario"] = relationship(foreign_keys=[usuario_id])
+    sessao: Mapped["Sessao"] = relationship(back_populates="atuacoes")
+
+
+class Certificado(Base):
+    """Documento idempotente com dados congelados e origem revalidável."""
+    __tablename__ = "certificados"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    codigo: Mapped[str] = mapped_column(String(36), unique=True, nullable=False)
+    origem: Mapped[str] = mapped_column(String(60), unique=True, nullable=False)
+    usuario_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    evento_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    sessao_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    nome: Mapped[str] = mapped_column(String(120), nullable=False)
+    evento: Mapped[str] = mapped_column(String(150), nullable=False)
+    sessao: Mapped[str] = mapped_column(String(150), nullable=False)
+    tipo: Mapped[str] = mapped_column(String(20), nullable=False)
+    minutos: Mapped[int] = mapped_column(Integer, nullable=False)
+    inicio: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    fim: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    emitido_em: Mapped[datetime] = mapped_column(DateTime, default=agora, nullable=False)
+    revogado_em: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    motivo_revogacao: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    revogado_por_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
 class Espaco(Base):
     __tablename__ = "espacos"
 
@@ -84,6 +143,9 @@ class Sessao(Base):
     # Sem cascade de exclusão: ao remover a sessão, o material continua no
     # evento e apenas perde o vínculo com ela (sessao_id vira NULL).
     materiais: Mapped[list["Material"]] = relationship(back_populates="sessao")
+    codigo_ead: Mapped["CodigoEad | None"] = relationship(back_populates="sessao", cascade="all, delete-orphan")
+    validacoes_ead: Mapped[list["ValidacaoEad"]] = relationship(back_populates="sessao", cascade="all, delete-orphan")
+    atuacoes: Mapped[list["Atuacao"]] = relationship(back_populates="sessao", cascade="all, delete-orphan")
 
 
 class Usuario(Base):

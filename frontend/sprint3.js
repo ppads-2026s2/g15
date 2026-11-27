@@ -12,7 +12,7 @@ function updateIdentity() {
   document.querySelectorAll('.participant-only').forEach(el => { el.hidden = !isParticipant(); });
   s3('#sessionName').textContent = sprint3.user?.nome || 'Visitante';
   s3('#sessionRole').textContent = organizer ? 'Administrador' : isParticipant() ? 'Usuário' : 'Visitante';
-  s3('#authButton').textContent = sprint3.user ? 'Sair' : 'Entrar / Cadastrar';
+  s3('#authButton').textContent = sprint3.user ? 'Sair' : 'Entrar';
   const current = document.querySelector('.view.active');
   if (!current || current.hidden) showView('catalogo');
 }
@@ -24,14 +24,9 @@ async function restoreSession() {
   updateIdentity();
   await refreshRegistrations();
 }
-function setAuthMode(mode) {
-  sprint3.authMode = mode;
-  const register = mode === 'registro';
-  s3('#authTitle').textContent = register ? 'Criar conta de participante' : 'Entrar';
-  s3('#authNameField').hidden = !register;
-  s3('#authForm [name=nome]').required = register;
-  s3('#toggleAuthMode').textContent = register ? 'Já tenho conta' : 'Criar conta';
-  s3('#submitAuth').textContent = register ? 'Cadastrar' : 'Entrar';
+function openLogin() {
+  sessionStorage.setItem('g15_return_view', document.querySelector('.view.active')?.id.replace(/View$/, '') || 'catalogo');
+  window.location.assign('/login');
 }
 s3('#authButton').addEventListener('click', async () => {
   if (sprint3.user) {
@@ -39,24 +34,7 @@ s3('#authButton').addEventListener('click', async () => {
     s3('#usersResults').textContent = '';
     s3('#managementResults').textContent = '';
     updateIdentity(); renderCatalog(); showView('catalogo'); toast('Sessão encerrada.');
-  } else { setAuthMode('login'); s3('#authDialog').showModal(); }
-});
-s3('#toggleAuthMode').addEventListener('click', () => setAuthMode(sprint3.authMode === 'login' ? 'registro' : 'login'));
-s3('#authForm').addEventListener('submit', async event => {
-  event.preventDefault(); const form = event.currentTarget;
-  const button = s3('#submitAuth'); button.disabled = true;
-  try {
-    const payload = { email: form.elements.email.value.trim(), senha: form.elements.senha.value };
-    if (sprint3.authMode === 'registro') {
-      await api('/auth/registro', { method: 'POST', body: JSON.stringify({ ...payload, nome: form.elements.nome.value.trim() }) });
-    }
-    const response = await api('/auth/login', { method: 'POST', body: JSON.stringify(payload) });
-    sessionStorage.setItem('g15_token', response.access_token);
-    sprint3.user = response.usuario; form.reset(); s3('#authDialog').close(); updateIdentity();
-    await loadData(); await refreshRegistrations(); showView(isParticipant() ? 'catalogo' : 'dashboard');
-    toast(`Bem-vindo(a), ${sprint3.user.nome}!`);
-  } catch (error) { toast(error.message, true); }
-  finally { button.disabled = false; }
+  } else { openLogin(); }
 });
 function populateSelects() {
   for (const name of ['#catalogFilters [name=evento_id]', '#managementFilters [name=evento_id]']) {
@@ -88,12 +66,12 @@ function renderCatalog() {
       : own ? `<button class="secondary-button" data-cancel-session="${item.id}">Cancelar inscrição</button>`
       : ended ? '<button class="secondary-button" disabled>Sessão iniciada</button>'
       : `<button class="primary-button" data-enroll="${item.id}">${available > 0 ? 'Reservar vaga' : 'Entrar na fila de espera'}</button>`;
-    return `<article class="session-card"><div class="s3-card-top"><span class="badge ${available > 0 ? 'success' : 'gold'}">${available} vaga(s) livre(s)</span><span>${item.lista_espera} na espera</span></div>
-      <h3>${safe(item.titulo)}</h3><p>${safe(item.descricao || item.tipo || 'Atividade acadêmica')}</p>
-      <p><strong>Evento:</strong> ${safe(item.evento_nome)} · <strong>Local:</strong> ${safe(item.espaco_nome)}</p>
-      <p><strong>Horário:</strong> ${formatDateTime(item.data_hora_inicio)} · ${item.capacidade_total} lugares</p>
-      ${own ? `<p class="s3-status">Sua inscrição: ${rotulo(own.status)}${own.posicao_fila ? ` (posição ${own.posicao_fila})` : ''}</p>` : ''}
-      ${button}</article>`;
+    const date = new Date(item.data_hora_inicio);
+    return `<article class="session-card"><div class="session-date"><strong>${String(date.getDate()).padStart(2, '0')}</strong><span>${date.toLocaleDateString('pt-BR', {month:'short'}).replace('.', '')} ${date.getFullYear()}</span></div>
+      <div class="session-body"><p class="session-event">${safe(item.evento_nome)}</p><h3>${safe(item.titulo)}</h3>${item.descricao || item.tipo ? `<p>${safe(item.descricao || item.tipo)}</p>` : ''}
+      <p>${safe(item.espaco_nome)} · ${date.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'})}</p>
+      ${own ? `<p class="s3-status">Sua inscrição: ${rotulo(own.status)}${own.posicao_fila ? ` (posição ${own.posicao_fila})` : ''}</p>` : ''}</div>
+      <div class="session-action"><span class="badge ${ended ? 'neutral' : available > 0 ? 'success' : 'gold'}">${ended ? 'Inscrições encerradas' : available > 0 ? `${available} vagas disponíveis` : 'Lista de espera'}</span>${button}${item.lista_espera && !ended ? `<small>${item.lista_espera} na lista de espera</small>` : ''}</div></article>`;
   }).join('') : '<p>Nenhuma sessão encontrada. Experimente outros filtros.</p>';
 }
 async function refreshRegistrations() {
@@ -151,7 +129,7 @@ document.addEventListener('click', event => {
   const usersNav = event.target.closest('[data-view="usuarios"]');
   if (usersNav) loadUsers();
   const login = event.target.closest('[data-login-required]');
-  if (login) { setAuthMode('login'); s3('#authDialog').showModal(); }
+  if (login) openLogin();
   const enroll = event.target.closest('[data-enroll]');
   if (enroll) registrationAction(`/sessoes/${enroll.dataset.enroll}/inscricao`, 'POST');
   const cancel = event.target.closest('[data-cancel-session]');
@@ -161,7 +139,12 @@ document.addEventListener('click', event => {
 });
 const originalRenderAll = renderAll;
 renderAll = function () { originalRenderAll(); populateSelects(); if (!Object.keys(sprint3.filtro).length) sprint3.catalogo = state.sessoes; renderCatalog(); };
-restoreSession().then(() => { showView(window.canOrganize() ? 'dashboard' : 'catalogo'); });
+restoreSession().then(() => {
+  const target = sessionStorage.getItem('g15_return_view');
+  sessionStorage.removeItem('g15_return_view');
+  const view = target && document.getElementById(`${target}View`);
+  showView(view && !view.hidden ? target : window.canOrganize() ? 'dashboard' : 'catalogo');
+});
 
 async function loadUsers() {
   if (!window.canOrganize()) return;

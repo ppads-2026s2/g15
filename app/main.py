@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app import crud_usuarios, storage
 from app.database import Base, SessionLocal, engine
 from app.routers import auth, espacos, eventos, inscricoes, materiais, presencas, presenciais, sessoes
+from app.routers import ead, certificados, relatorios
 
 Base.metadata.create_all(bind=engine)
 
@@ -26,8 +27,8 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Auditório Inteligente API",
-    description="Gestão de espaços, eventos e sessões, com inscrições, presença, materiais dos eventos e participantes presenciais",
-    version="0.3.0",
+    description="Gestão de eventos, inscrições, presença, participação EaD, materiais, certificados e relatórios",
+    version="0.4.0",
     lifespan=lifespan,
 )
 
@@ -39,6 +40,9 @@ app.include_router(inscricoes.router)
 app.include_router(presencas.router)
 app.include_router(materiais.router)
 app.include_router(presenciais.router)
+app.include_router(ead.router)
+app.include_router(certificados.router)
+app.include_router(relatorios.router)
 
 
 @app.middleware("http")
@@ -66,6 +70,11 @@ def frontend():
 @app.get("/api/status", tags=["Status"])
 def status():
     return {"status": "ok", "servico": "auditorio-inteligente-api"}
+
+
+@app.get("/login", include_in_schema=False)
+def login_page():
+    return FileResponse(frontend_dir / "login.html")
 
 
 from fastapi.staticfiles import StaticFiles

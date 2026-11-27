@@ -64,6 +64,8 @@ def configurar(sessao_id: int, dados: ConfiguracaoIn,
     sessao = db.get(models.Sessao, sessao_id)
     if not sessao:
         raise HTTPException(404, "Sessão não encontrada")
+    if sessao.evento.status == "cancelado":
+        raise HTTPException(409, "Evento cancelado")
     if not youtube_valido(dados.youtube_url):
         raise HTTPException(422, "Informe uma URL HTTPS válida do YouTube")
     if dados.abre_em.tzinfo or dados.fecha_em.tzinfo:
@@ -89,6 +91,9 @@ def validar(sessao_id: int, dados: CodigoIn,
     conf = db.get(models.CodigoEad, sessao_id)
     if conf is None:
         raise HTTPException(404, "Validação EaD não configurada para esta sessão")
+    sessao = db.get(models.Sessao, sessao_id)
+    if not sessao or sessao.evento.status == "cancelado":
+        raise HTTPException(409, "Evento cancelado ou sessão indisponível")
     inscricao = db.scalar(select(models.Inscricao).where(
         models.Inscricao.sessao_id == sessao_id,
         models.Inscricao.usuario_id == usuario.id,

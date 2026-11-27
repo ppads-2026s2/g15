@@ -137,3 +137,51 @@ CREATE TABLE IF NOT EXISTS participantes_presenciais (
 
 CREATE INDEX IF NOT EXISTS idx_presenciais_evento
     ON participantes_presenciais (evento_id, sessao_id);
+
+-- Participação EaD validada por sessão.
+CREATE TABLE IF NOT EXISTS codigos_ead (
+    sessao_id INTEGER PRIMARY KEY REFERENCES sessoes(id) ON DELETE CASCADE,
+    codigo_hash VARCHAR(64) NOT NULL,
+    youtube_url VARCHAR(500) NOT NULL,
+    abre_em TIMESTAMP NOT NULL,
+    fecha_em TIMESTAMP NOT NULL
+);
+CREATE TABLE IF NOT EXISTS validacoes_ead (
+    id SERIAL PRIMARY KEY,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    sessao_id INTEGER NOT NULL REFERENCES sessoes(id) ON DELETE CASCADE,
+    validada_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_ead_aluno_sessao UNIQUE (usuario_id, sessao_id)
+);
+
+-- Atuação da equipe e documentos com dados preservados após a emissão.
+CREATE TABLE IF NOT EXISTS atuacoes (
+    id SERIAL PRIMARY KEY,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    sessao_id INTEGER NOT NULL REFERENCES sessoes(id) ON DELETE CASCADE,
+    tipo VARCHAR(20) NOT NULL,
+    confirmada BOOLEAN NOT NULL DEFAULT FALSE,
+    evidencia VARCHAR(500) NOT NULL,
+    registrada_por_id INTEGER NOT NULL REFERENCES usuarios(id),
+    atualizada_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_atuacao UNIQUE (usuario_id, sessao_id, tipo)
+);
+CREATE TABLE IF NOT EXISTS certificados (
+    id SERIAL PRIMARY KEY,
+    codigo VARCHAR(36) NOT NULL UNIQUE,
+    origem VARCHAR(60) NOT NULL UNIQUE,
+    usuario_id INTEGER,
+    evento_id INTEGER NOT NULL,
+    sessao_id INTEGER NOT NULL,
+    nome VARCHAR(120) NOT NULL,
+    evento VARCHAR(150) NOT NULL,
+    sessao VARCHAR(150) NOT NULL,
+    tipo VARCHAR(20) NOT NULL,
+    minutos INTEGER NOT NULL,
+    inicio TIMESTAMP NOT NULL,
+    fim TIMESTAMP NOT NULL,
+    emitido_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    revogado_em TIMESTAMP,
+    motivo_revogacao VARCHAR(300),
+    revogado_por_id INTEGER
+);

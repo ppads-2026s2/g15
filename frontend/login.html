@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff"><title>Entrar | Auditório Inteligente</title>
+  <link rel="icon" href="/static/logo-mackenzie.jfif" type="image/jpeg">
+  <link rel="stylesheet" href="/static/login.css?v=1">
+  <script src="/static/login.js?v=1" defer></script>
+</head>
+<body>
+  <header class="login-header"><a href="/" class="login-brand"><img src="/static/logo-mackenzie.jfif" alt="Mackenzie"><span>Auditório Inteligente</span></a><a href="/" class="back-link">Voltar à programação <span aria-hidden="true">↗</span></a></header>
+  <main class="login-layout">
+    <section class="login-story" aria-label="Encontros Mackenzie"><span class="overline">Mackenzie. Em conexão.</span><h1>Seu próximo<br>encontro começa<br><em>aqui.</em></h1><p>Uma conta para descobrir atividades,<br>reservar sua vaga e guardar suas conquistas.</p><div class="story-emblem" aria-hidden="true"><img src="/static/logo-mackenzie.jfif" alt=""></div><span class="story-caption">Universidade Presbiteriana Mackenzie</span></section>
+    <section class="login-panel" aria-labelledby="loginTitle">
+      <div class="login-content"><img class="login-mark" src="/static/logo-mackenzie.jfif" alt=""><h2 id="loginTitle">Bom ter você aqui.</h2><p class="login-subtitle" id="loginSubtitle">Entre para acompanhar suas atividades.</p>
+      <form id="loginForm">
+        <label id="nameField" hidden><span>Nome completo</span><input name="nome" autocomplete="name" maxlength="120" disabled></label>
+        <label><span>E-mail</span><input name="email" type="email" autocomplete="username" maxlength="150" placeholder="voce@exemplo.com" required></label>
+        <label><span>Senha</span><span class="password-wrap"><input name="senha" id="password" aria-label="Senha" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="Sua senha" required><button id="showPassword" type="button" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+        <p id="loginError" class="form-error" role="alert" hidden></p>
+        <button id="submitLogin" class="submit-login" type="submit"><span>Entrar</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+      </form><div class="signup-prompt"><span id="accountPrompt">Ainda não tem uma conta?</span> <button type="button" id="switchMode">Criar conta</button></div><p class="login-note">Sua participação, seus certificados.<br>Tudo no mesmo lugar.</p></div>
+    </section>
+  </main><footer>Auditório Inteligente <span>Mackenzie</span></footer>
+</body>
+</html>

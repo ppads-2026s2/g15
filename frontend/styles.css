@@ -280,3 +280,19 @@ tbody tr:hover { background: #fdfbfb; }
 #presenciaisView .sprint-panel + .sprint-panel { margin-top: 18px; }
 #presenciaisView .walkin-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 #presenciaisView td small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+
+/* Sprint 4: certificados, relatórios e participação EaD. */
+#certificadosView .panel, #relatoriosView .panel, #eadView .panel { padding: 24px; margin-bottom: 22px; min-width: 0; }
+#certificadosView h2, #eadView h2 { margin-top: 0; }
+.s3-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin-bottom: 22px; }
+.s3-filters .field { flex: 1; min-width: 180px; }
+#certificateResults td:last-child { min-width: 150px; }
+#certificateResults td button { margin: 4px; }
+#certificateResults details { padding: 18px 0; }
+#reportSummary { line-height: 1.8; padding: 16px; background: var(--red-soft); border-radius: 10px; }
+#activityResults { margin-top: 20px; }
+.sidebar { overflow-y: auto; overflow-x: hidden; }
+@media (max-width: 600px) {
+  #certificadosView .panel, #relatoriosView .panel, #eadView .panel { padding: 14px; }
+  .s3-filters { align-items: stretch; flex-direction: column; }
+}
