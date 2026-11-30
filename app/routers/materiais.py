@@ -6,6 +6,8 @@ Demais usuários autenticados: veem e baixam apenas o que foi publicado.
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from fastapi.responses import Response
+from urllib.parse import quote
 from sqlalchemy.orm import Session
 
 from app import crud, crud_materiais, models, schemas, storage
@@ -199,6 +201,13 @@ def baixar_material(
 ):
     """Entrega o arquivo. Imagens abrem no navegador; o resto é baixado."""
     material = _material_visivel(db, material_id, usuario)
+    persistido = db.get(models.MaterialArquivo, material.id)
+    if persistido:
+        tipo = "inline" if material.categoria == "foto" else "attachment"
+        nome = quote(material.nome_original)
+        return Response(persistido.conteudo, media_type=material.tipo_mime, headers={
+            "Content-Disposition": f"{tipo}; filename*=utf-8''{nome}",
+            "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
     caminho = storage.caminho(material.evento_id, material.nome_armazenado)
     if not caminho.is_file():
         raise HTTPException(

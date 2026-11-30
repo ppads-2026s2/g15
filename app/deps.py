@@ -48,7 +48,7 @@ def exigir_organizador(
 def exigir_participante(
     usuario: models.Usuario = Depends(get_usuario_atual),
 ) -> models.Usuario:
-    if usuario.papel != models.PAPEL_PARTICIPANTE:
+    if usuario.papel not in (models.PAPEL_PARTICIPANTE, models.PAPEL_VOLUNTARIO):
         raise HTTPException(
             status_code=403, detail="Apenas participantes podem executar esta ação"
         )

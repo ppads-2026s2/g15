@@ -398,8 +398,8 @@ def test_corrigir_presenca_inexistente_retorna_404(client):
 
 def test_nao_corrige_presenca_de_inscricao_cancelada(client, cenario, monkeypatch):
     abrir_chamada(monkeypatch, cenario["sessao"])
-    criado = registrar(client, cenario["sessao"], (cenario["ana"]["id"], True)).json()[0]
-    client.delete(f"/inscricoes/{cenario['ana']['id']}")  # organizador cancela
+    criado = registrar(client, cenario["sessao"], (cenario["ana"]["id"], False)).json()[0]
+    assert client.delete(f"/inscricoes/{cenario['ana']['id']}").status_code == 200
 
     resposta = client.put(
         f"/presencas/{criado['presenca']['id']}",

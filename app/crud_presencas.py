@@ -178,6 +178,7 @@ def registrar_lote(
     organizador: models.Usuario,
 ) -> list[models.Presenca]:
     """Registra a presença (presente ou ausente) de inscritos de UMA sessão."""
+    crud_inscricoes._serializar_inscricoes(db)
     _validar_janela(sessao)
 
     ids = [r.inscricao_id for r in registros]
@@ -238,6 +239,8 @@ def corrigir(
     organizador: models.Usuario,
 ) -> models.Presenca:
     """Altera um registro existente, guardando quem corrigiu, quando e o motivo."""
+    crud_inscricoes._serializar_inscricoes(db)
+    db.refresh(presenca)
     inscricao = presenca.inscricao
     _validar_evento(inscricao.sessao)
     if inscricao.status != models.STATUS_CONFIRMADA:

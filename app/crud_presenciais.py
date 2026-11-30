@@ -17,7 +17,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app import models, schemas
+from app import models, schemas, crud_inscricoes
 
 STATUS_EVENTO_SEM_CADASTRO = {"cancelado"}
 
@@ -115,6 +115,7 @@ def cadastrar(
     dados: schemas.ParticipantePresencialCreate,
     organizador: models.Usuario,
 ) -> models.ParticipantePresencial:
+    crud_inscricoes._serializar_inscricoes(db)
     evento = db.get(models.Evento, dados.evento_id)
     if evento is None:
         raise PresencialNaoEncontradoError("Evento não encontrado")
@@ -127,6 +128,8 @@ def cadastrar(
         sessao = db.get(models.Sessao, dados.sessao_id)
         if sessao is None or sessao.evento_id != evento.id:
             raise PresencialNaoEncontradoError("Sessão não encontrada neste evento")
+        if crud_inscricoes.ocupacao(db, sessao.id) >= crud_inscricoes.capacidade_total(sessao):
+            raise PresencialNaoPermitidoError("Não há lugar disponível nesta sessão")
 
     if _inscricao_confirmada_no_evento(db, evento.id, dados.email):
         raise PresencialDuplicadoError(

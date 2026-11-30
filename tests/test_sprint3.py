@@ -605,7 +605,7 @@ def test_aumentar_capacidade_da_sessao_promove_a_fila(client, anonimo, criar_par
     assert minhas(anonimo, caio)[0]["status"] == "confirmada"
 
 
-def test_reduzir_capacidade_mantem_confirmados_e_bloqueia_novas_promocoes(
+def test_reduzir_capacidade_abaixo_da_ocupacao_e_recusado(
     client, anonimo, criar_participante
 ):
     _, _, sessao = cenario(client, capacidade=2)
@@ -614,14 +614,16 @@ def test_reduzir_capacidade_mantem_confirmados_e_bloqueia_novas_promocoes(
     caio, _ = criar_participante()
     inscrever(anonimo, ana, sessao)
     inscrever(anonimo, bia, sessao)
-    client.put(f"/sessoes/{sessao['id']}", json={"capacidade_prevista": 1})
+    resposta = client.put(f"/sessoes/{sessao['id']}", json={"capacidade_prevista": 1})
+    assert resposta.status_code == 409
+    assert client.get(f"/sessoes/{sessao['id']}").json()["capacidade_total"] == 2
 
     assert minhas(anonimo, ana)[0]["status"] == "confirmada"
     assert minhas(anonimo, bia)[0]["status"] == "confirmada"
     assert inscrever(anonimo, caio, sessao).json()["status"] == "lista_espera"
 
-    cancelar(anonimo, ana, sessao)  # sobra 1 confirmado para 1 vaga: ninguém é promovido
-    assert minhas(anonimo, caio)[0]["status"] == "lista_espera"
+    cancelar(anonimo, ana, sessao)
+    assert minhas(anonimo, caio)[0]["status"] == "confirmada"
 
 
 def test_aumentar_capacidade_do_espaco_promove_a_fila(client, anonimo, criar_participante):

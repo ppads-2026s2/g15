@@ -60,6 +60,8 @@ def criar_sessao(dados: schemas.SessaoCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Espaço não encontrado")
     try:
         return crud.criar_sessao(db, dados)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
     except crud.ConflitoDeHorarioError as exc:
         raise HTTPException(
             status_code=409,
@@ -124,6 +126,8 @@ def atualizar_sessao(
         raise HTTPException(status_code=404, detail="Sessão não encontrada")
     try:
         return crud.atualizar_sessao(db, sessao, dados)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
     except crud.ConflitoDeHorarioError as exc:
         raise HTTPException(
             status_code=409,

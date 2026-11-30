@@ -15,7 +15,7 @@ async function eadAtualizar() {
       `<p>${eadSafe(s.sessao)}: <a href="${eadSafe(s.youtube_url)}" target="_blank" rel="noopener noreferrer">Assistir no YouTube</a></p>`).join('');
     eadEl('#eadConsultaForm [name=evento_id]').innerHTML = '<option value="">Todos</option>' +
       state.eventos.map(e => `<option value="${e.id}">${eadSafe(e.nome)}</option>`).join('');
-    if (sprint3.user.papel === 'participante') {
+    if (['participante','voluntario'].includes(sprint3.user.papel)) {
       const registros = await api('/ead/minhas');
       eadEl('#eadMinhas').innerHTML = registros.length
         ? `<table><thead><tr><th>Evento</th><th>Sessão</th><th>Validada em</th></tr></thead><tbody>${registros.map(r =>

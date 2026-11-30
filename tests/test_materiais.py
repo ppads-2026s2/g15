@@ -366,12 +366,14 @@ def test_download_devolve_o_arquivo_com_cabecalhos_seguros(client):
     assert "Ata%20final.pdf" in r.headers["content-disposition"]
 
 
-def test_arquivo_sumido_do_disco(client, pasta_de_uploads):
+def test_arquivo_preservado_mesmo_sem_disco_local(client, pasta_de_uploads):
     evento = criar_evento(client)
     material = enviar(client, evento).json()["id"]
     for arquivo in arquivos_em_disco(pasta_de_uploads):
         arquivo.unlink()
-    assert client.get(f"/materiais/{material}/arquivo").status_code == 404
+    resposta = client.get(f"/materiais/{material}/arquivo")
+    assert resposta.status_code == 200
+    assert resposta.content == PNG
 
 
 # --------------------------------------------------------------------------

@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     email           VARCHAR(150) NOT NULL UNIQUE,   -- sempre em minúsculas
     senha_hash      VARCHAR(255) NOT NULL,          -- scrypt; nunca a senha em texto
     papel           VARCHAR(20)  NOT NULL DEFAULT 'participante'
-                    CHECK (papel IN ('organizador', 'participante')),
+                    CHECK (papel IN ('organizador', 'participante', 'voluntario')),
     ativo           BOOLEAN      NOT NULL DEFAULT TRUE,
     criado_em       TIMESTAMP    NOT NULL DEFAULT NOW()
 );
@@ -184,4 +184,21 @@ CREATE TABLE IF NOT EXISTS certificados (
     revogado_em TIMESTAMP,
     motivo_revogacao VARCHAR(300),
     revogado_por_id INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS bloqueios_espacos (
+    id SERIAL PRIMARY KEY,
+    espaco_id INTEGER NOT NULL REFERENCES espacos(id) ON DELETE CASCADE,
+    inicio TIMESTAMP NOT NULL,
+    fim TIMESTAMP NOT NULL,
+    motivo VARCHAR(300) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS credenciais_checkin (
+    inscricao_id INTEGER PRIMARY KEY REFERENCES inscricoes(id) ON DELETE CASCADE,
+    codigo VARCHAR(32) NOT NULL UNIQUE,
+    utilizado_em TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS materiais_arquivos (
+    material_id INTEGER PRIMARY KEY REFERENCES materiais(id) ON DELETE CASCADE,
+    conteudo BYTEA NOT NULL
 );

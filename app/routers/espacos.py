@@ -42,7 +42,10 @@ def atualizar_espaco(
     espaco = crud.obter_espaco(db, espaco_id)
     if not espaco:
         raise HTTPException(status_code=404, detail="Espaço não encontrado")
-    return crud.atualizar_espaco(db, espaco, dados)
+    try:
+        return crud.atualizar_espaco(db, espaco, dados)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
 
 
 @router.delete(

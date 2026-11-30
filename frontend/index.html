@@ -8,7 +8,7 @@
   <link rel="icon" href="/static/logo-mackenzie.jfif" type="image/jpeg">
   <link rel="stylesheet" href="/static/styles.css?v=4.0.1">
   <link rel="stylesheet" href="/static/institucional.css?v=3">
-  <link rel="stylesheet" href="/static/experience.css?v=1">
+  <link rel="stylesheet" href="/static/experience.css?v=2">
 </head>
 <body>
   <div class="app-shell">
@@ -131,6 +131,12 @@
           </div>
           <div class="table-wrap"><table><thead><tr><th>Nome</th><th>Tipo</th><th>Capacidade</th><th>Localização</th><th>Status</th><th></th></tr></thead><tbody id="espacosTable"></tbody></table></div>
         </article>
+        <div class="sprint-panel operation-panel"><h2>Encontrar um espaço livre</h2><p class="s3-muted">Consulte a agenda antes de reservar uma sala.</p>
+          <form id="availabilityForm" class="form-grid"><label class="field"><span>Início</span><input name="inicio" type="datetime-local" required></label><label class="field"><span>Término</span><input name="fim" type="datetime-local" required></label><label class="field"><span>Lugares necessários</span><input name="capacidade" type="number" min="1" value="1" required></label><button class="primary-button">Consultar disponibilidade</button></form><div id="availabilityResults" aria-live="polite"></div>
+        </div>
+        <div class="sprint-panel operation-panel"><h2>Bloqueios de agenda</h2><p class="s3-muted">Reserve períodos de manutenção ou de uso por outro setor.</p>
+          <form id="blockForm" class="form-grid"><label class="field full"><span>Espaço</span><select name="espaco_id" required></select></label><label class="field"><span>Início</span><input name="inicio" type="datetime-local" required></label><label class="field"><span>Término</span><input name="fim" type="datetime-local" required></label><label class="field full"><span>Motivo</span><input name="motivo" minlength="3" maxlength="300" required></label><button class="primary-button">Bloquear período</button></form><div id="blockResults" aria-live="polite"></div>
+        </div>
       </section>
 
       <section class="view organizer-only" id="eventosView">
@@ -199,7 +205,7 @@
         <div class="sprint-panel"><label class="inline-check"><input type="checkbox" id="includeCanceled"> Mostrar inscrições canceladas</label><div id="myRegistrations" class="session-grid"></div></div>
       </section>
       <section class="view organizer-only" id="gestaoView">
-        <div class="page-heading"><div><span class="eyebrow">Área do organizador</span><h1>Gerenciar inscrições</h1><p>Consulte participantes e listas de espera por evento e sessão.</p></div></div>
+        <div class="page-heading"><div><span class="eyebrow">Coordenação</span><h1>Gerenciar inscrições</h1><p>Consulte participantes e listas de espera por evento e sessão.</p></div></div>
         <div class="sprint-panel"><form id="managementFilters" class="filter-grid">
           <label>Evento<select name="evento_id"><option value="">Selecione um evento</option></select></label>
           <label>Sessão<select name="sessao_id"><option value="">Todas as sessões</option></select></label>
@@ -208,7 +214,8 @@
         </form><div id="managementResults" class="table-wrap" aria-live="polite"><p>Selecione um evento para consultar as inscrições.</p></div></div>
       </section>
       <section class="view organizer-only" id="presencaView">
-        <div class="page-heading"><div><span class="eyebrow">Área do organizador</span><h1>Controle de presença</h1><p>Consulte os inscritos confirmados de cada evento, registre quem compareceu e corrija registros quando necessário.</p></div></div>
+        <div class="page-heading"><div><span class="eyebrow">Coordenação</span><h1>Controle de presença</h1><p>Consulte os inscritos confirmados de cada evento, registre quem compareceu e corrija registros quando necessário.</p></div></div>
+        <div class="sprint-panel"><h2>Validar check-in</h2><p class="s3-muted">O participante encontra seu identificador em Minhas inscrições. Cada código pode ser utilizado uma única vez na sessão correspondente.</p><form id="checkinForm" class="form-grid"><label class="field"><span>Sessão</span><select name="sessao_id" required></select></label><label class="field"><span>Identificador individual</span><input name="codigo" required minlength="32" maxlength="32" pattern="[a-fA-F0-9]{32}" autocomplete="off" spellcheck="false"></label><button class="primary-button">Confirmar check-in</button></form><p id="checkinResult" role="status"></p></div>
         <div class="sprint-panel"><form id="attendanceFilters" class="filter-grid">
           <label>Evento<select name="evento_id"><option value="">Selecione um evento</option></select></label>
           <label>Sessão<select name="sessao_id"><option value="">Todas as sessões</option></select></label>
@@ -220,7 +227,7 @@
         <div id="attendanceResults" class="table-wrap" aria-live="polite"><p>Selecione um evento para consultar a lista de presença.</p></div></div>
       </section>
       <section class="view organizer-only" id="presenciaisView">
-        <div class="page-heading"><div><span class="eyebrow">Área do organizador</span><h1>Participantes presenciais</h1><p>Cadastre quem entrou no evento sem inscrição prévia. Estes participantes ficam separados dos inscritos.</p></div></div>
+        <div class="page-heading"><div><span class="eyebrow">Coordenação</span><h1>Participantes presenciais</h1><p>Cadastre quem entrou no evento sem inscrição prévia. Estes participantes ficam separados dos inscritos.</p></div></div>
         <div class="sprint-panel">
           <h2>Novo cadastro no dia do evento</h2>
           <form id="walkinForm" class="form-grid" novalidate>
@@ -245,7 +252,7 @@
         </div>
       </section>
       <section class="view organizer-only" id="usuariosView">
-        <div class="page-heading"><div><span class="eyebrow">Administração</span><h1>Usuários e perfis</h1><p>Administradores gerenciam espaços, eventos, sessões e inscrições. Usuários reservam vagas e acompanham suas inscrições.</p></div></div>
+        <div class="page-heading"><div><span class="eyebrow">Coordenação</span><h1>Usuários e perfis</h1><p>Coordenadores gerenciam eventos, agenda, inscrições e presença. Alunos reservam vagas. Voluntários acompanham suas participações e horas de atuação confirmadas pela coordenação.</p></div></div>
         <div class="sprint-panel">
           <div class="table-toolbar"><label class="search-box"><input type="search" id="searchUsers" aria-label="Buscar usuários" placeholder="Buscar por nome ou e-mail"></label><button type="button" id="refreshUsers" class="secondary-button">Atualizar usuários</button></div>
           <p class="s3-muted">A troca afeta o acesso da conta imediatamente. Você não pode remover seu próprio acesso administrativo.</p>
@@ -265,6 +272,7 @@
             <button class="primary-button">Salvar atuação</button>
           </form><div id="activityResults" class="table-wrap"></div>
         </div>
+        <div class="panel"><h2>Horas de participação</h2><p class="s3-muted">Carga das sessões concluídas com participação validada. O aproveitamento como AC/APO segue as regras da instituição.</p><button class="secondary-button" id="loadHours" type="button">Consultar horas</button><div id="hoursResults" class="table-wrap" aria-live="polite"></div></div>
         <div class="panel"><h2>Verificar autenticidade</h2><form id="verifyCertificate" class="s3-filters"><label class="field"><span>Código do certificado</span><input name="codigo" required maxlength="36"></label><button class="secondary-button">Verificar</button></form><p id="certificateVerification" role="status"></p></div>
       </section>
       <section id="relatoriosView" class="view organizer-only">
@@ -386,13 +394,15 @@
     </form>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="checkinDialog" class="entity-dialog"><div class="checkin-ticket"><div class="dialog-header"><h2>Seu check-in</h2><button type="button" class="icon-button close-dialog" aria-label="Fechar">×</button></div><p id="ticketDescription"></p><p class="s3-muted">Apresente este identificador à coordenação na entrada da sessão.</p><code id="ticketCode"></code><p id="ticketStatus" role="status"></p><button id="copyTicket" class="secondary-button" type="button">Copiar identificador</button></div></dialog>
   <script src="/static/app.js?v=5" defer></script>
-  <script src="/static/sprint3.js?v=6" defer></script>
+  <script src="/static/sprint3.js?v=8" defer></script>
   <script src="/static/presenca.js" defer></script>
   <script src="/static/materiais.js" defer></script>
   <script src="/static/presenciais.js" defer></script>
-  <script src="/static/ead.js" defer></script>
+  <script src="/static/ead.js?v=2" defer></script>
   <script src="/static/certificados-relatorios.js?v=4.0" defer></script>
   <script src="/static/institucional.js?v=4" defer></script>
+  <script src="/static/operacao.js?v=1" defer></script>
 </body>
 </html>

@@ -9,9 +9,39 @@ from sqlalchemy.orm import Session
 
 from app import models, participacao
 from app.database import get_db
-from app.deps import exigir_organizador
+from app.deps import exigir_organizador, get_usuario_atual
 
 router = APIRouter(prefix="/relatorios", tags=["Relatórios"])
+
+
+def _minutos_unicos(intervalos):
+    """Une horários sobrepostos para não creditar duas vezes o mesmo período."""
+    total = 0
+    inicio = fim = None
+    for a, b in sorted(intervalos):
+        if inicio is None:
+            inicio, fim = a, b
+        elif a <= fim:
+            fim = max(fim, b)
+        else:
+            total += int((fim - inicio).total_seconds() // 60)
+            inicio, fim = a, b
+    return total + (int((fim - inicio).total_seconds() // 60) if inicio is not None else 0)
+
+
+@router.get("/horas")
+def horas(evento_id: int | None = None, usuario=Depends(get_usuario_atual), db: Session = Depends(get_db)):
+    grupos = {}
+    for r in participacao.registros(db, evento_id):
+        if not r["elegivel"] or (usuario.papel != models.PAPEL_ORGANIZADOR and r["usuario_id"] != usuario.id):
+            continue
+        chave = (r["email"].lower(), r["evento_id"])
+        grupo = grupos.setdefault(chave, {"nome": r["nome"], "evento": r["evento"], "evento_id": r["evento_id"], "funcoes": set(), "sessoes": set(), "intervalos": []})
+        grupo["funcoes"].add(r["tipo"]); grupo["sessoes"].add(r["sessao_id"])
+        grupo["intervalos"].append((r["inicio"], r["fim"]))
+    return [{"nome": g["nome"], "evento": g["evento"], "evento_id": g["evento_id"],
+             "funcoes": sorted(g["funcoes"]), "sessoes": len(g["sessoes"]),
+             "minutos": _minutos_unicos(g["intervalos"])} for g in grupos.values()]
 
 
 @router.get("/participacoes")

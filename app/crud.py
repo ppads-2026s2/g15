@@ -3,7 +3,7 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy import select, and_, func, or_
 from sqlalchemy.orm import Session
 
-from app import crud_inscricoes, models, schemas, storage
+from app import crud_inscricoes, models, schemas, storage, agenda
 
 
 def _padrao_busca(termo: str) -> str:
@@ -34,10 +34,20 @@ def obter_espaco(db: Session, espaco_id: int) -> models.Espaco | None:
 def atualizar_espaco(
     db: Session, espaco: models.Espaco, dados: schemas.EspacoUpdate
 ) -> models.Espaco:
-    for campo, valor in dados.model_dump(exclude_unset=True).items():
-        setattr(espaco, campo, valor)
-    db.commit()
+    crud_inscricoes._serializar_inscricoes(db)
     db.refresh(espaco)
+    campos = dados.model_dump(exclude_unset=True)
+    if any(campos.get(k, True) is None for k in ("nome", "tipo", "ativo", "capacidade")):
+        raise ValueError("Nome, tipo, capacidade e situação não podem ser nulos")
+    capacidade = campos.get("capacidade", espaco.capacidade)
+    if capacidade < 1:
+        raise ValueError("A capacidade deve ser maior que zero")
+    for sessao in espaco.sessoes:
+        if max(sessao.capacidade_prevista or 0, crud_inscricoes.ocupacao(db, sessao.id)) > capacidade:
+            raise ValueError("O espaço possui sessões com vagas ou ocupação superiores à nova capacidade")
+    for campo, valor in campos.items():
+        setattr(espaco, campo, valor)
+    db.flush()
 
     # Se a capacidade do espaço aumentou, sessões que usam essa capacidade
     # podem ter ganhado vagas: promove a lista de espera.
@@ -157,6 +167,8 @@ def _buscar_conflitos(
 
 
 def criar_sessao(db: Session, dados: schemas.SessaoCreate) -> models.Sessao:
+    crud_inscricoes._serializar_inscricoes(db)
+    agenda.validar_sessao(db, dados.espaco_id, dados.data_hora_inicio, dados.data_hora_fim, dados.capacidade_prevista)
     conflitos = _buscar_conflitos(
         db, dados.espaco_id, dados.data_hora_inicio, dados.data_hora_fim
     )
@@ -173,11 +185,18 @@ def criar_sessao(db: Session, dados: schemas.SessaoCreate) -> models.Sessao:
 def atualizar_sessao(
     db: Session, sessao: models.Sessao, dados: schemas.SessaoUpdate
 ) -> models.Sessao:
+    crud_inscricoes._serializar_inscricoes(db)
+    db.refresh(sessao)
     atualizacoes = dados.model_dump(exclude_unset=True)
+    if any(atualizacoes.get(k, True) is None for k in ("titulo", "espaco_id", "data_hora_inicio", "data_hora_fim")):
+        raise ValueError("Título, espaço e horários não podem ser nulos")
 
     novo_espaco_id = atualizacoes.get("espaco_id", sessao.espaco_id)
     novo_inicio = atualizacoes.get("data_hora_inicio", sessao.data_hora_inicio)
     novo_fim = atualizacoes.get("data_hora_fim", sessao.data_hora_fim)
+
+    agenda.validar_sessao(db, novo_espaco_id, novo_inicio, novo_fim,
+                         atualizacoes.get("capacidade_prevista", sessao.capacidade_prevista), sessao.id)
 
     conflitos = _buscar_conflitos(
         db, novo_espaco_id, novo_inicio, novo_fim, ignorar_sessao_id=sessao.id
@@ -187,12 +206,9 @@ def atualizar_sessao(
 
     for campo, valor in atualizacoes.items():
         setattr(sessao, campo, valor)
-    db.commit()
-    db.refresh(sessao)
+    db.flush()
 
-    # Se a capacidade aumentou (ou o espaço mudou para um maior), quem estava
-    # na lista de espera é promovido automaticamente. Se a capacidade diminuiu,
-    # os já confirmados são mantidos e apenas novas promoções deixam de ocorrer.
+    # A promoção integra a mesma transação da mudança de capacidade.
     crud_inscricoes.promover_fila(db, sessao)
     db.commit()
     db.refresh(sessao)
@@ -257,7 +273,10 @@ def listar_sessoes(
         capacidade = func.coalesce(
             models.Sessao.capacidade_prevista, models.Espaco.capacidade
         )
-        stmt = stmt.where(capacidade > confirmadas)
+        presenciais = select(func.count(models.ParticipantePresencial.id)).where(
+            models.ParticipantePresencial.sessao_id == models.Sessao.id).correlate(models.Sessao).scalar_subquery()
+        stmt = stmt.where(capacidade > confirmadas + presenciais,
+                          models.Espaco.capacidade > confirmadas + presenciais)
 
     stmt = stmt.order_by(models.Sessao.data_hora_inicio, models.Sessao.id)
     return list(db.scalars(stmt).all())

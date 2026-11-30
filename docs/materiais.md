@@ -64,8 +64,8 @@ a partir de um blob local; um link direto sem o cabeçalho `Authorization` retor
 
 ## Armazenamento
 
-- Os arquivos ficam em `UPLOAD_DIR` (padrão `./uploads`, já no `.gitignore`), em `eventos/<id>/`. O banco guarda só os metadados (tabela `materiais`, em `sql/init.sql` e `app/models.py`). Bancos existentes ganham a tabela automaticamente na inicialização (`create_all`).
-- **Render (plano gratuito):** o disco é efêmero — os arquivos somem a cada novo deploy ou reinício. Para uma apresentação isso costuma bastar; para uso real, anexe um *Persistent Disk* ao serviço e aponte `UPLOAD_DIR` para ele (ou migre o armazenamento para um serviço de objetos, como S3).
+- O upload usa `UPLOAD_DIR` como cache de validação e mantém uma cópia persistente no banco em `materiais_arquivos`. O download prioriza essa cópia, preservando os arquivos mesmo quando o cache local desaparece.
+- O conteúdo consome a cota do banco. Arquivos antigos ainda disponíveis em disco são copiados na inicialização; os já perdidos precisam de novo envio. Veja [operação dos eventos](operacao-eventos.md) para detalhes de implantação e limites.
 
 ## Como testar manualmente
 

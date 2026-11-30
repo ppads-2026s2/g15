@@ -59,6 +59,7 @@ def criar_material(
             enviado_por_id=usuario.id,
         )
         db.add(material)
+        material.arquivo = models.MaterialArquivo(conteudo=storage.caminho(evento.id, arquivo.nome_armazenado).read_bytes())
         db.commit()
     except BaseException:
         db.rollback()
@@ -66,6 +67,15 @@ def criar_material(
         raise
     db.refresh(material)
     return material
+
+
+def preservar_arquivos(db: Session) -> None:
+    """Copia arquivos antigos ainda disponíveis em disco para armazenamento persistente."""
+    for material in db.scalars(select(models.Material).outerjoin(models.MaterialArquivo).where(models.MaterialArquivo.material_id.is_(None))):
+        path = storage.caminho(material.evento_id, material.nome_armazenado)
+        if path.is_file() and path.stat().st_size <= storage.maior_limite():
+            material.arquivo = models.MaterialArquivo(conteudo=path.read_bytes())
+    db.commit()
 
 
 def listar_materiais(

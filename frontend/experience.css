@@ -1,4 +1,6 @@
 /* Experiência visual: superfícies claras e movimento comedidamente aplicado. */
+#sessionRole{display:inline-flex!important}
+.operation-panel{margin-top:24px}.operation-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}.operation-row strong,.operation-row small{display:block}.operation-row strong{font-size:13px;font-weight:500}.operation-row small{font-size:11px;color:var(--muted);margin-top:6px}.operation-row button{flex-shrink:0}.checkin-ticket{padding:28px}.checkin-ticket>p{font-size:13px;line-height:1.6}.checkin-ticket code{display:block;overflow-wrap:anywhere;font-size:18px;letter-spacing:1px;padding:20px;background:#f5f5f7;border-radius:12px;user-select:all}#myRegistrations .session-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px}#hoursResults{margin-top:20px}
 :root{--ink:#1d1d1f;--muted:#6e6e73;--line:#e8e8ed;--canvas:#f5f5f7;--paper:#fff;--radius:20px}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--canvas)}
 .sidebar{background:#fbfbfd;backdrop-filter:blur(20px);border-right:1px solid #e8e8ed;padding-top:30px}

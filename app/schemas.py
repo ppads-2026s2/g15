@@ -175,6 +175,10 @@ class UsuarioCreate(BaseModel):
         return v
 
 
+class CadastroPublico(UsuarioCreate):
+    perfil: Literal["aluno", "voluntario"] = "aluno"
+
+
 class LoginIn(BaseModel):
     email: str
     senha: str
@@ -182,7 +186,7 @@ class LoginIn(BaseModel):
 
 class PerfilUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    papel: Literal["organizador", "participante"]
+    papel: Literal["organizador", "participante", "voluntario"]
 
 
 class UsuarioOut(BaseModel):

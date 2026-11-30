@@ -20,10 +20,12 @@ def _token_para(usuario: models.Usuario) -> schemas.TokenOut:
 
 
 @router.post("/registro", response_model=schemas.UsuarioOut, status_code=201)
-def registrar_participante(dados: schemas.UsuarioCreate, db: Session = Depends(get_db)):
-    """Cadastro público: sempre cria um usuário com papel *participante*."""
+def registrar_participante(dados: schemas.CadastroPublico, db: Session = Depends(get_db)):
+    """Cadastro público de aluno ou voluntário; nunca concede coordenação."""
     try:
-        return crud_usuarios.criar_usuario(db, dados, papel=models.PAPEL_PARTICIPANTE)
+        cadastro = schemas.UsuarioCreate(**dados.model_dump(exclude={"perfil"}))
+        papel = models.PAPEL_VOLUNTARIO if dados.perfil == "voluntario" else models.PAPEL_PARTICIPANTE
+        return crud_usuarios.criar_usuario(db, cadastro, papel=papel)
     except crud_usuarios.EmailJaCadastradoError:
         raise HTTPException(status_code=409, detail="E-mail já cadastrado")
 

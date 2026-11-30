@@ -35,7 +35,7 @@ def session_factory():
 
 
 @pytest.fixture()
-def anonimo(session_factory):
+def anonimo(session_factory, monkeypatch):
     """Cliente SEM login (visitante)."""
 
     def override_get_db():
@@ -46,6 +46,7 @@ def anonimo(session_factory):
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    monkeypatch.setattr("app.main.SessionLocal", session_factory)
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

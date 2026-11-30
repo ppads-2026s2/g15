@@ -5,13 +5,14 @@ const safe = value => escapeHTML(value ?? '');
 const ativo = i => i.status === 'confirmada' || i.status === 'lista_espera';
 const rotulo = status => ({ confirmada: 'Confirmada', lista_espera: 'Fila de espera', cancelada: 'Cancelada' })[status] || status;
 window.canOrganize = () => sprint3.user?.papel === 'organizador';
-const isParticipant = () => sprint3.user?.papel === 'participante';
+const isParticipant = () => ['participante', 'voluntario'].includes(sprint3.user?.papel);
+const perfilLabel = papel => ({organizador:'Coordenador', participante:'Aluno', voluntario:'Voluntário'})[papel] || 'Visitante';
 function updateIdentity() {
   const organizer = window.canOrganize();
   document.querySelectorAll('.organizer-only').forEach(el => { el.hidden = !organizer; });
   document.querySelectorAll('.participant-only').forEach(el => { el.hidden = !isParticipant(); });
   s3('#sessionName').textContent = sprint3.user?.nome || 'Visitante';
-  s3('#sessionRole').textContent = organizer ? 'Administrador' : isParticipant() ? 'Usuário' : 'Visitante';
+  s3('#sessionRole').textContent = perfilLabel(sprint3.user?.papel);
   s3('#authButton').textContent = sprint3.user ? 'Sair' : 'Entrar';
   const current = document.querySelector('.view.active');
   if (!current || current.hidden) showView('catalogo');
@@ -89,6 +90,7 @@ function renderMine() {
     <h3>${safe(item.sessao.titulo)}</h3><p>${safe(item.sessao.evento_nome)} · ${safe(item.sessao.espaco_nome)}</p>
     <p>${formatDateTime(item.sessao.data_hora_inicio)}</p>
     ${item.posicao_fila ? `<p><strong>Posição na fila: ${item.posicao_fila}</strong></p>` : ''}
+    ${item.status === 'confirmada' ? `<button class="primary-button" data-checkin-ticket="${item.id}">Ver identificador de check-in</button>` : ''}
     ${ativo(item) ? `<button class="secondary-button" data-cancel-id="${item.id}">Cancelar inscrição</button>` : ''}
     </article>`).join('') : '<p>Nenhuma inscrição para exibir. Explore o catálogo e reserve uma vaga.</p>';
 }
@@ -164,8 +166,9 @@ function renderUsers() {
   s3('#usersResults').innerHTML = users.length ? `<table><thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Perfil</th><th>Ação</th></tr></thead><tbody>${users.map(u => `<tr>
     <td>${safe(u.nome)}${u.id === sprint3.user.id ? ' (você)' : ''}</td><td>${safe(u.email)}</td>
     <td>${u.ativo ? 'Ativo' : 'Inativo'}</td><td><select class="profile-select" aria-label="Perfil de ${safe(u.nome)}" data-user-profile="${u.id}" ${u.id === sprint3.user.id ? 'disabled' : ''}>
-      <option value="participante" ${u.papel === 'participante' ? 'selected' : ''}>Usuário (participante)</option>
-      <option value="organizador" ${u.papel === 'organizador' ? 'selected' : ''}>Administrador (organizador)</option>
+      <option value="participante" ${u.papel === 'participante' ? 'selected' : ''}>Aluno</option>
+      <option value="voluntario" ${u.papel === 'voluntario' ? 'selected' : ''}>Voluntário</option>
+      <option value="organizador" ${u.papel === 'organizador' ? 'selected' : ''}>Coordenador</option>
     </select></td><td><button type="button" class="secondary-button" data-save-profile="${u.id}" ${u.id === sprint3.user.id ? 'disabled' : ''}>Salvar perfil</button></td></tr>`).join('')}</tbody></table>` : '<p>Nenhum usuário encontrado.</p>';
 }
 
@@ -180,7 +183,7 @@ document.addEventListener('click', event => {
   if (!user) return;
   const papel = s3(`[data-user-profile="${id}"]`).value;
   if (papel === user.papel) { toast('O usuário já possui esse perfil.'); return; }
-  const label = papel === 'organizador' ? 'Administrador' : 'Usuário';
+  const label = perfilLabel(papel);
   pendingProfile = {id, papel};
   s3('#profileDescription').textContent = `Alterar o perfil de ${user.nome} (${user.email}) para ${label}? ${papel === 'organizador' ? 'Essa conta poderá criar, alterar e excluir espaços, eventos, sessões e gerenciar inscrições.' : 'Essa conta passará a ter acesso somente às funções de participante.'}`;
   s3('#profileDialog').showModal();

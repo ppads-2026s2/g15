@@ -6,6 +6,8 @@ let register = false;
 function setMode(value) {
   register = value;
   document.querySelector('#nameField').hidden = !value;
+  document.querySelector('#roleField').hidden = !value;
+  form.elements.perfil.disabled = !value;
   form.elements.nome.disabled = !value; form.elements.nome.required = value;
   form.elements.senha.autocomplete = value ? 'new-password' : 'current-password';
   document.querySelector('#loginTitle').textContent = value ? 'Faça parte.' : 'Bom ter você aqui.';
@@ -39,7 +41,7 @@ form.addEventListener('submit', async event => {
   submit.querySelector('span').textContent = creating ? 'Criando sua conta…' : 'Entrando…';
   try {
     if (creating) {
-      await request('/auth/registro', {...payload, nome:form.elements.nome.value.trim()});
+      await request('/auth/registro', {...payload, nome:form.elements.nome.value.trim(), perfil:form.elements.perfil.value});
       setMode(false);
     }
     const data = await request('/auth/login', payload);

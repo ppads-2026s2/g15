@@ -1,6 +1,7 @@
 from datetime import datetime, date
 from sqlalchemy import (
     BigInteger,
+    LargeBinary,
     String,
     Integer,
     Boolean,
@@ -20,6 +21,7 @@ from app.tempo import agora
 # Papéis de usuário
 PAPEL_ORGANIZADOR = "organizador"
 PAPEL_PARTICIPANTE = "participante"
+PAPEL_VOLUNTARIO = "voluntario"
 
 # Status de inscrição
 STATUS_CONFIRMADA = "confirmada"
@@ -99,6 +101,16 @@ class Espaco(Base):
     criado_em: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     sessoes: Mapped[list["Sessao"]] = relationship(back_populates="espaco")
+    bloqueios: Mapped[list["BloqueioEspaco"]] = relationship(cascade="all, delete-orphan")
+
+
+class BloqueioEspaco(Base):
+    __tablename__ = "bloqueios_espacos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    espaco_id: Mapped[int] = mapped_column(ForeignKey("espacos.id", ondelete="CASCADE"), nullable=False)
+    inicio: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    fim: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    motivo: Mapped[str] = mapped_column(String(300), nullable=False)
 
 
 class Evento(Base):
@@ -200,6 +212,15 @@ class Inscricao(Base):
 
     usuario: Mapped["Usuario"] = relationship(back_populates="inscricoes")
     sessao: Mapped["Sessao"] = relationship(back_populates="inscricoes")
+    credencial: Mapped["CredencialCheckin | None"] = relationship(cascade="all, delete-orphan")
+
+
+class CredencialCheckin(Base):
+    """Identificador aleatório, revogável e de uso único por inscrição."""
+    __tablename__ = "credenciais_checkin"
+    inscricao_id: Mapped[int] = mapped_column(ForeignKey("inscricoes.id", ondelete="CASCADE"), primary_key=True)
+    codigo: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    utilizado_em: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 # --------------------------------------------------------------------------
@@ -245,7 +266,7 @@ class Material(Base):
     Arquivo (foto, slide ou documento) enviado para um evento.
 
     O arquivo físico fica em `<UPLOAD_DIR>/eventos/<evento_id>/<nome_armazenado>`;
-    a tabela guarda só os metadados. O nome gravado em disco é gerado pelo
+    a tabela guarda os metadados e `MaterialArquivo` preserva o conteúdo no banco. O nome gravado em disco é gerado pelo
     servidor (nunca o nome enviado), o que impede colisões e path traversal.
     Todo material nasce como rascunho (`publicado=False`): só o organizador o
     enxerga até que seja publicado.
@@ -278,6 +299,15 @@ class Material(Base):
     evento: Mapped["Evento"] = relationship(back_populates="materiais")
     sessao: Mapped["Sessao | None"] = relationship(back_populates="materiais")
     enviado_por: Mapped["Usuario | None"] = relationship()
+    arquivo: Mapped["MaterialArquivo | None"] = relationship(back_populates="material", cascade="all, delete-orphan")
+
+
+class MaterialArquivo(Base):
+    """Conteúdo persistente, separado dos metadados para evitar leituras desnecessárias."""
+    __tablename__ = "materiais_arquivos"
+    material_id: Mapped[int] = mapped_column(ForeignKey("materiais.id", ondelete="CASCADE"), primary_key=True)
+    conteudo: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    material: Mapped["Material"] = relationship(back_populates="arquivo")
 
 
 # --------------------------------------------------------------------------

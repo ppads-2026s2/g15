@@ -82,7 +82,7 @@ def conflito_na_agenda(
 def capacidade_total(sessao: models.Sessao) -> int:
     """Vagas da sessão: capacidade_prevista, ou a capacidade do espaço."""
     if sessao.capacidade_prevista is not None:
-        return sessao.capacidade_prevista
+        return min(sessao.capacidade_prevista, sessao.espaco.capacidade)
     return sessao.espaco.capacidade
 
 
@@ -93,6 +93,12 @@ def contar(db: Session, sessao_id: int, status: str) -> int:
             models.Inscricao.status == status,
         )
     )
+
+
+def ocupacao(db: Session, sessao_id: int) -> int:
+    presenciais = db.scalar(select(func.count(models.ParticipantePresencial.id)).where(
+        models.ParticipantePresencial.sessao_id == sessao_id))
+    return contar(db, sessao_id, STATUS_CONFIRMADA) + presenciais
 
 
 def contar_por_status(
@@ -118,6 +124,9 @@ def contar_por_status(
     ).all()
     for sessao_id, status, total in linhas:
         resultado[sessao_id][status] = total
+    for sid, total in db.execute(select(models.ParticipantePresencial.sessao_id, func.count(models.ParticipantePresencial.id)).where(
+        models.ParticipantePresencial.sessao_id.in_(sessao_ids)).group_by(models.ParticipantePresencial.sessao_id)):
+        resultado[sid][STATUS_CONFIRMADA] += total
     return resultado
 
 
@@ -180,7 +189,7 @@ def promover_fila(db: Session, sessao: models.Sessao) -> list[models.Inscricao]:
     db.refresh(sessao)
     if sessao.data_hora_inicio <= agora() or sessao.evento.status in STATUS_EVENTO_SEM_INSCRICAO:
         return []
-    vagas_livres = capacidade_total(sessao) - contar(db, sessao.id, STATUS_CONFIRMADA)
+    vagas_livres = capacidade_total(sessao) - ocupacao(db, sessao.id)
     if vagas_livres <= 0:
         return []
 
@@ -218,6 +227,14 @@ def inscrever(db: Session, usuario: models.Usuario, sessao_id: int) -> models.In
     if sessao is None:
         raise SessaoNaoEncontradaError("Sessão não encontrada")
 
+    if not sessao.espaco.ativo:
+        raise InscricaoNaoPermitidaError("Inscrições indisponíveis: o espaço foi desativado")
+    presencial = db.scalar(select(models.ParticipantePresencial.id).where(
+        models.ParticipantePresencial.evento_id == sessao.evento_id,
+        models.ParticipantePresencial.email == usuario.email).limit(1))
+    if presencial:
+        raise InscricaoDuplicadaError("Sua entrada já foi registrada como participante sem inscrição neste evento")
+
     if sessao.evento.status in STATUS_EVENTO_SEM_INSCRICAO:
         raise InscricaoNaoPermitidaError(
             f"Inscrições indisponíveis: o evento está {sessao.evento.status}"
@@ -251,7 +268,7 @@ def inscrever(db: Session, usuario: models.Usuario, sessao_id: int) -> models.In
     # pela fila antes de decidir o status de quem está chegando.
     promover_fila(db, sessao)
 
-    confirmadas = contar(db, sessao.id, STATUS_CONFIRMADA)
+    confirmadas = ocupacao(db, sessao.id)
     tem_vaga = confirmadas < capacidade_total(sessao)
     status = STATUS_CONFIRMADA if tem_vaga else STATUS_LISTA_ESPERA
 
@@ -297,6 +314,12 @@ def cancelar(
         raise InscricaoNaoPermitidaError(
             "Não é possível cancelar: a sessão já começou ou já terminou"
         )
+
+    presenca = db.scalar(select(models.Presenca).where(models.Presenca.inscricao_id == inscricao.id))
+    if presenca and presenca.presente:
+        raise InscricaoNaoPermitidaError("Corrija a presença antes de cancelar uma participação já confirmada na chamada")
+    if inscricao.credencial:
+        db.delete(inscricao.credencial)
 
     inscricao.status = STATUS_CANCELADA
     inscricao.cancelada_em = agora()

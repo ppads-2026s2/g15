@@ -5,12 +5,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import crud_usuarios, storage
-from app.database import Base, SessionLocal, engine
+from app import crud_usuarios, crud_materiais, storage
+from app.database import Base, SessionLocal, engine, atualizar_perfis
 from app.routers import auth, espacos, eventos, inscricoes, materiais, presencas, presenciais, sessoes
-from app.routers import ead, certificados, relatorios
+from app.routers import ead, certificados, relatorios, operacao
 
 Base.metadata.create_all(bind=engine)
+atualizar_perfis(engine)
 
 
 @asynccontextmanager
@@ -20,6 +21,7 @@ async def lifespan(_: FastAPI):
     db = SessionLocal()
     try:
         crud_usuarios.garantir_organizador_inicial(db)
+        crud_materiais.preservar_arquivos(db)
     finally:
         db.close()
     yield
@@ -28,7 +30,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="Auditório Inteligente API",
     description="Gestão de eventos, inscrições, presença, participação EaD, materiais, certificados e relatórios",
-    version="0.4.0",
+    version="0.4.1",
     lifespan=lifespan,
 )
 
@@ -43,6 +45,7 @@ app.include_router(presenciais.router)
 app.include_router(ead.router)
 app.include_router(certificados.router)
 app.include_router(relatorios.router)
+app.include_router(operacao.router)
 
 
 @app.middleware("http")
