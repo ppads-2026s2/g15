@@ -1,5 +1,7 @@
 # g15
 
+- [Guia de uso do site (PDF)](Guia-de-uso-Auditorio-Inteligente.pdf)
+
 - [Capacidade, agenda, check-in e preservação de materiais](operacao-eventos.md)
 
 - [Certificados e relatórios — Sprint 4](sprint4-certificados-relatorios.md)
