@@ -427,6 +427,59 @@ def test_apenas_organizador_gerencia_presenca(anonimo, client, cenario, criar_pa
     assert anonimo.put("/presencas/1", json=correcao, headers=aluno).status_code == 403
 
 
+def _login_voluntario(anonimo, nome="Vera"):
+    email = f"{nome.lower()}.voluntaria@mackenzista.com.br"
+    registro = anonimo.post(
+        "/auth/registro",
+        json={"nome": nome, "email": email, "senha": "senha123", "perfil": "voluntario"},
+    )
+    assert registro.status_code == 201, registro.text
+    assert registro.json()["papel"] == "voluntario"
+    login = anonimo.post("/auth/login", json={"email": email, "senha": "senha123"})
+    assert login.status_code == 200
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+def test_voluntario_faz_controle_de_presenca(anonimo, cenario, monkeypatch):
+    voluntario = _login_voluntario(anonimo)
+    abrir_chamada(monkeypatch, cenario["sessao"])
+    evento_url = f"/eventos/{cenario['evento']['id']}/presencas"
+    sessao_url = f"/sessoes/{cenario['sessao']['id']}/presencas"
+
+    assert anonimo.get(evento_url, headers=voluntario).status_code == 200
+
+    corpo = {"registros": [{"inscricao_id": cenario["ana"]["id"], "presente": True}]}
+    registro = anonimo.post(sessao_url, json=corpo, headers=voluntario)
+    assert registro.status_code == 201, registro.text
+    presenca_id = registro.json()[0]["presenca"]["id"]
+
+    correcao = anonimo.put(
+        f"/presencas/{presenca_id}",
+        json={"presente": False, "motivo": "chegou depois do encerramento"},
+        headers=voluntario,
+    )
+    assert correcao.status_code == 200, correcao.text
+    assert correcao.json()["situacao"] == "ausente"
+
+
+def test_voluntario_continua_sem_acesso_ao_restante_da_coordenacao(anonimo):
+    voluntario = _login_voluntario(anonimo, "Vitor")
+    resposta = anonimo.post(
+        "/espacos",
+        json={"nome": "Sala X", "tipo": "auditorio", "capacidade": 10},
+        headers=voluntario,
+    )
+    assert resposta.status_code == 403
+
+
+def test_frontend_libera_tela_de_presenca_para_voluntarios():
+    html = (ROOT / "frontend/index.html").read_text(encoding="utf-8")
+    assert 'class="nav-item attendance-staff" data-view="presenca"' in html
+    assert 'class="view attendance-staff" id="presencaView"' in html
+    js = (ROOT / "frontend/sprint3.js").read_text(encoding="utf-8")
+    assert "canControlAttendance" in js and "'voluntario'" in js
+
+
 # ---------------------------------------------------------------------------
 # Interface
 # ---------------------------------------------------------------------------

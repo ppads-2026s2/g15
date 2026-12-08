@@ -1,6 +1,6 @@
-/* Sprint 4 — gestão de presença dos inscritos (área do organizador).
+/* Sprint 4 — gestão de presença dos inscritos (organizadores e voluntários).
    Usa funções globais de app.js (api, toast, state, escapeHTML, formatDateTime)
-   e de sprint3.js (window.canOrganize). Deve ser carregado depois dos dois. */
+   e de sprint3.js (window.canControlAttendance). Deve ser carregado depois dos dois. */
 const presenca = { lista: null };
 const p4 = selector => document.querySelector(selector);
 const situacaoLabel = s => ({ presente: 'Presente', ausente: 'Ausente', pendente: 'Pendente' })[s] || s;
@@ -28,7 +28,7 @@ function populateAttendanceSelects() {
 // Consulta da lista de inscritos do evento com a situação de presença
 // ---------------------------------------------------------------------------
 async function loadAttendance() {
-  if (!window.canOrganize()) return;
+  if (!window.canControlAttendance()) return;
   const f = p4('#attendanceFilters').elements;
   if (!f.evento_id.value) {
     presenca.lista = null;
@@ -94,7 +94,7 @@ async function registerAttendance(sessaoId, registros, mensagem, botao) {
 }
 
 p4('#markAllPresent').addEventListener('click', event => {
-  if (!window.canOrganize()) return;
+  if (!window.canControlAttendance()) return;
   const sessaoId = p4('#attendanceFilters').elements.sessao_id.value;
   if (!sessaoId) { toast('Selecione uma sessão para marcar os pendentes de uma vez.', true); return; }
   const pendentes = (presenca.lista?.itens || [])
@@ -152,7 +152,7 @@ p4('#presencaForm').addEventListener('submit', async event => {
 document.addEventListener('click', event => {
   if (event.target.closest('[data-view="presenca"]')) { populateAttendanceSelects(); loadAttendance(); }
   const marcar = event.target.closest('[data-attendance]');
-  if (marcar && window.canOrganize()) {
+  if (marcar && window.canControlAttendance()) {
     const [sessaoId, inscricaoId, presente] = marcar.dataset.attendance.split(':');
     registerAttendance(
       sessaoId,
@@ -162,7 +162,7 @@ document.addEventListener('click', event => {
     );
   }
   const corrigir = event.target.closest('[data-attendance-fix]');
-  if (corrigir && window.canOrganize()) openAttendanceFix(Number(corrigir.dataset.attendanceFix));
+  if (corrigir && window.canControlAttendance()) openAttendanceFix(Number(corrigir.dataset.attendanceFix));
 });
 p4('#attendanceFilters [name=evento_id]').addEventListener('change', () => { populateAttendanceSelects(); loadAttendance(); });
 p4('#attendanceFilters').addEventListener('submit', event => { event.preventDefault(); loadAttendance(); });

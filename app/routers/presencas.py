@@ -1,11 +1,11 @@
-"""Rotas da gestão de presença (Sprint 4). Todas exigem perfil de organizador."""
+"""Rotas da gestão de presença (Sprint 4). Exigem perfil de organizador ou voluntário."""
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app import crud, crud_presencas, models, schemas
 from app.database import get_db
-from app.deps import exigir_organizador
+from app.deps import exigir_equipe_presenca
 
 router = APIRouter(tags=["Presença"])
 
@@ -55,7 +55,7 @@ def listar_presencas_do_evento(
     sessao_id: int | None = None,
     situacao: schemas.SituacaoPresenca | None = None,
     db: Session = Depends(get_db),
-    _: models.Usuario = Depends(exigir_organizador),
+    _: models.Usuario = Depends(exigir_equipe_presenca),
 ):
     """
     Inscritos confirmados do evento, cada um com a situação de presença
@@ -94,7 +94,7 @@ def registrar_presencas(
     sessao_id: int,
     dados: schemas.PresencaLoteCreate,
     db: Session = Depends(get_db),
-    organizador: models.Usuario = Depends(exigir_organizador),
+    organizador: models.Usuario = Depends(exigir_equipe_presenca),
 ):
     """
     Registra presente/ausente para uma ou mais inscrições confirmadas da
@@ -118,7 +118,7 @@ def corrigir_presenca(
     presenca_id: int,
     dados: schemas.PresencaCorrecao,
     db: Session = Depends(get_db),
-    organizador: models.Usuario = Depends(exigir_organizador),
+    organizador: models.Usuario = Depends(exigir_equipe_presenca),
 ):
     """Corrige um registro de presença. O motivo da correção é obrigatório."""
     presenca = crud_presencas.obter_presenca(db, presenca_id)

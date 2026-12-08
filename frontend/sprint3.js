@@ -5,12 +5,15 @@ const safe = value => escapeHTML(value ?? '');
 const ativo = i => i.status === 'confirmada' || i.status === 'lista_espera';
 const rotulo = status => ({ confirmada: 'Confirmada', lista_espera: 'Fila de espera', cancelada: 'Cancelada' })[status] || status;
 window.canOrganize = () => sprint3.user?.papel === 'organizador';
+// Organizadores e voluntários podem usar a tela de Controle de presença.
+window.canControlAttendance = () => ['organizador', 'voluntario'].includes(sprint3.user?.papel);
 const isParticipant = () => ['participante', 'voluntario'].includes(sprint3.user?.papel);
 const perfilLabel = papel => ({organizador:'Coordenador', participante:'Aluno', voluntario:'Voluntário'})[papel] || 'Visitante';
 function updateIdentity() {
   const organizer = window.canOrganize();
   document.querySelectorAll('.organizer-only').forEach(el => { el.hidden = !organizer; });
   document.querySelectorAll('.participant-only').forEach(el => { el.hidden = !isParticipant(); });
+  document.querySelectorAll('.attendance-staff').forEach(el => { el.hidden = !window.canControlAttendance(); });
   s3('#sessionName').textContent = sprint3.user?.nome || 'Visitante';
   s3('#sessionRole').textContent = perfilLabel(sprint3.user?.papel);
   s3('#authButton').textContent = sprint3.user ? 'Sair' : 'Entrar';

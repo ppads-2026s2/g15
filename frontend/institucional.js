@@ -24,7 +24,9 @@
   ];
   for (const [title, views] of groups) {
     const group = document.createElement('div'); group.className = 'nav-group';
-    if (title === 'Organização') group.classList.add('organizer-only');
+    // O grupo aparece para organizadores e voluntários; cada item dentro dele
+    // continua com sua própria restrição (organizer-only ou attendance-staff).
+    if (title === 'Organização') group.classList.add('attendance-staff');
     const label = document.createElement('p'); label.className = 'nav-group-title'; label.textContent = title; group.append(label);
     for (const view of views) {
       const button = nav.querySelector(`[data-view="${view}"]`);

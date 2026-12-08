@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import models as m, schemas, agenda, crud_inscricoes, crud_presencas
 from app.database import get_db
-from app.deps import get_usuario_atual, exigir_organizador
+from app.deps import get_usuario_atual, exigir_organizador, exigir_equipe_presenca
 from app.tempo import agora
 
 router = APIRouter(tags=["Operação dos eventos"])
@@ -93,7 +93,7 @@ def identificador(inscricao_id: int, usuario=Depends(get_usuario_atual), db: Ses
 
 
 @router.post("/checkins", status_code=201)
-def checkin(dados: CheckinIn, usuario=Depends(exigir_organizador), db: Session = Depends(get_db)):
+def checkin(dados: CheckinIn, usuario=Depends(exigir_equipe_presenca), db: Session = Depends(get_db)):
     crud_inscricoes._serializar_inscricoes(db)
     credencial = db.scalar(select(m.CredencialCheckin).where(m.CredencialCheckin.codigo == dados.codigo.lower()).with_for_update())
     if not credencial:

@@ -45,6 +45,18 @@ def exigir_organizador(
     return usuario
 
 
+def exigir_equipe_presenca(
+    usuario: models.Usuario = Depends(get_usuario_atual),
+) -> models.Usuario:
+    """Organizadores e voluntários podem fazer o controle de presença."""
+    if usuario.papel not in (models.PAPEL_ORGANIZADOR, models.PAPEL_VOLUNTARIO):
+        raise HTTPException(
+            status_code=403,
+            detail="Apenas organizadores e voluntários podem controlar a presença",
+        )
+    return usuario
+
+
 def exigir_participante(
     usuario: models.Usuario = Depends(get_usuario_atual),
 ) -> models.Usuario:

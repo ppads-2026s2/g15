@@ -42,7 +42,7 @@
         <button class="nav-item" data-view="materiais">Materiais dos eventos</button>
         <button class="nav-item participant-only" data-view="minhas">Minhas inscrições</button>
         <button class="nav-item organizer-only" data-view="gestao">Gerenciar inscrições</button>
-        <button class="nav-item organizer-only" data-view="presenca">Controle de presença</button>
+        <button class="nav-item attendance-staff" data-view="presenca">Controle de presença</button>
         <button class="nav-item organizer-only" data-view="presenciais">Participantes presenciais</button>
         <button class="nav-item organizer-only" data-view="usuarios">Usuários e perfis</button>
         <button class="nav-item" data-view="certificados">Certificados</button>
@@ -213,8 +213,8 @@
           <label class="inline-check"><input name="incluir_canceladas" type="checkbox"> Incluir canceladas</label><button class="primary-button" type="submit">Consultar</button>
         </form><div id="managementResults" class="table-wrap" aria-live="polite"><p>Selecione um evento para consultar as inscrições.</p></div></div>
       </section>
-      <section class="view organizer-only" id="presencaView">
-        <div class="page-heading"><div><span class="eyebrow">Coordenação</span><h1>Controle de presença</h1><p>Consulte os inscritos confirmados de cada evento, registre quem compareceu e corrija registros quando necessário.</p></div></div>
+      <section class="view attendance-staff" id="presencaView">
+        <div class="page-heading"><div><span class="eyebrow">Coordenação e voluntários</span><h1>Controle de presença</h1><p>Consulte os inscritos confirmados de cada evento, registre quem compareceu e corrija registros quando necessário.</p></div></div>
         <div class="sprint-panel"><h2>Validar check-in</h2><p class="s3-muted">O participante encontra seu identificador em Minhas inscrições. Cada código pode ser utilizado uma única vez na sessão correspondente.</p><form id="checkinForm" class="form-grid"><label class="field"><span>Sessão</span><select name="sessao_id" required></select></label><label class="field"><span>Identificador individual</span><input name="codigo" required minlength="32" maxlength="32" pattern="[a-fA-F0-9]{32}" autocomplete="off" spellcheck="false"></label><button class="primary-button">Confirmar check-in</button></form><p id="checkinResult" role="status"></p></div>
         <div class="sprint-panel"><form id="attendanceFilters" class="filter-grid">
           <label>Evento<select name="evento_id"><option value="">Selecione um evento</option></select></label>
